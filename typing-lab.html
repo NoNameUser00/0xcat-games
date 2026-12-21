@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="author" content="0xCAT Studio">
+<title>0xCat Typing Lab — клавиатурный тренажёр</title>
+<style>
+  :root{
+    --bg:#0d0d12;
+    --panel:#14141c;
+    --panel2:#1a1a24;
+    --border:#2a2a38;
+    --neon:#ff4a2a;
+    --neon-soft:#ff6b4a;
+    --text:#e8e6ea;
+    --dim:#9b96a8;
+    --muted:#5b5768;
+    --correct:#7ee08a;
+    --error:#ff5252;
+    --caret:#ff4a2a;
+    --accent-glow:rgba(255,74,42,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:radial-gradient(1200px 700px at 50% 0%,#181826 0%,var(--bg) 60%);
+    color:var(--text);
+    font-family:ui-monospace,Consolas,"Cascadia Mono","Courier New",monospace;
+    display:flex;flex-direction:column;align-items:center;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  }
+  .wrap{width:100%;max-width:1060px;padding:0 22px 6px;display:flex;flex-direction:column;flex:1}
+  header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:6px 0 3px}
+  .brand-title{display:flex;align-items:center;gap:10px}
+  .brand-title .logo{width:30px;height:30px;border-radius:7px;box-shadow:0 0 12px var(--accent-glow)}
+  .brand-title h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.04em}
+  .brand-title h1 span{color:var(--neon)}
+  header nav{display:flex;gap:8px;flex-wrap:wrap}
+  .nav-link{background:none;border:1px solid transparent;color:var(--dim);font:inherit;font-size:13px;cursor:pointer;padding:6px 10px;border-radius:8px;transition:.15s}
+  .nav-link:hover{color:var(--text)}
+  .nav-link.active{color:var(--text);border-color:var(--border);background:var(--panel)}
+
+  .config-section{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:12px 16px;margin:12px 0;display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+  .cfg-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .cfg-label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+  .opt{background:none;border:1px solid transparent;color:var(--muted);font:inherit;font-size:13px;padding:5px 10px;border-radius:7px;cursor:pointer;transition:.15s}
+  .opt:hover{color:var(--text)}
+  .opt.on{color:var(--text);border-color:var(--neon);background:rgba(255,74,42,.08);box-shadow:inset 0 0 0 1px rgba(255,74,42,.05)}
+  .sep{width:1px;height:22px;background:var(--border)}
+  .right-cfg{margin-left:auto;display:flex;gap:8px;align-items:center}
+
+  .icon-btn{background:var(--panel2);border:1px solid var(--border);color:var(--dim);width:34px;height:34px;border-radius:9px;cursor:pointer;font-size:16px;line-height:1;display:inline-flex;align-items:center;justify-content:center;transition:.15s}
+  .icon-btn:hover{color:var(--text);border-color:var(--neon)}
+  .icon-btn.on{color:var(--neon);border-color:var(--neon)}
+
+  .timer-bar{height:3px;background:var(--border);border-radius:3px;overflow:hidden;margin:6px 0 20px}
+  .timer-fill{height:100%;width:100%;background:linear-gradient(90deg,var(--neon),var(--neon-soft));box-shadow:0 0 10px var(--accent-glow);transition:width .1s linear}
+
+  .test-area{position:relative;min-height:230px;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:34px 30px 30px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.02)}
+  .etym{font-size:11.5px;color:var(--muted);margin:0 0 14px;letter-spacing:.02em}
+  .words{
+    font-size:28px;line-height:1.55;letter-spacing:.01em;white-space:pre-wrap;overflow-wrap:break-word;
+    -webkit-user-select:none;user-select:none;cursor:text;filter:blur(0px);
+  }
+  .words.sm{font-size:20px}
+  .words .w{display:inline-block}
+  .words .c{color:var(--muted)}
+  .words .c.correct{color:var(--correct)}
+  .words .c.error{color:var(--error);text-decoration:underline;text-decoration-color:rgba(255,82,82,.7);text-underline-offset:4px}
+  .words .c.extra{color:var(--error);background:rgba(255,82,82,.15);border-radius:3px}
+  .words .c.caret{box-shadow:-3px 0 0 0 var(--caret);animation:caretBlink 1.1s steps(1) infinite;border-radius:1px}
+  @keyframes caretBlink{50%{box-shadow:-3px 0 0 0 transparent}}
+  .words.blur{filter:blur(6px);opacity:.55;transition:.25s}
+  .hidden-input{position:absolute;opacity:0;pointer-events:none;left:-9999px;top:0}
+
+  .live-stats{display:flex;gap:28px;justify-content:center;margin-top:26px;flex-wrap:wrap}
+  .lstat{text-align:center}
+  .lstat b{display:block;font-size:30px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+  .lstat b small{font-size:14px;color:var(--dim);font-weight:600}
+  .lstat span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .lstat.wpm b{color:var(--neon);text-shadow:0 0 14px var(--accent-glow)}
+
+  .hint-bottom{text-align:center;color:var(--muted);font-size:12px;margin-top:20px;letter-spacing:.02em}
+  .hint-bottom kbd{background:var(--panel2);border:1px solid var(--border);border-bottom-width:2px;padding:1px 7px;border-radius:6px;color:var(--dim);font-family:inherit;font-size:11px}
+
+  .result-panel{position:absolute;inset:0;background:rgba(13,13,18,.97);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;backdrop-filter:blur(4px)}
+  .result-panel[hidden]{display:none!important}
+  .result-panel h2{margin:0 0 4px;font-size:22px;letter-spacing:.03em}
+  .result-panel h2 .bio{margin-top:30px}
+  .result-panel h2 .bio-head{color:var(--neon)}
+  .result-panel .quote{margin:0 10px 22px;color:var(--dim);font-size:12.5px;font-style:italic;text-align:center;max-width:640px}
+  .result-grid{display:flex;gap:34px;justify-content:center;flex-wrap:wrap;margin-bottom:26px}
+  .rstat{text-align:center}
+  .rstat b{display:block;font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}
+  .rstat b small{font-size:15px;font-weight:600;color:var(--dim)}
+  .rstat.wpm b{color:var(--neon);text-shadow:0 0 18px var(--accent-glow)}
+  .rstat span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .result-actions{display:flex;gap:12px}
+  .btn{background:var(--panel2);border:1px solid var(--border);color:var(--text);font:inherit;font-size:14px;font-weight:600;padding:11px 22px;border-radius:10px;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:var(--neon);box-shadow:0 0 14px rgba(255,74,42,.15)}
+  .btn.primary{background:linear-gradient(90deg,#ff4a2a,#ff6b4a);border-color:transparent;color:#160b08;box-shadow:0 4px 18px rgba(255,74,42,.35)}
+  .btn.primary:hover{box-shadow:0 4px 24px rgba(255,74,42,.5)}
+  .best-tag{margin-top:16px;color:var(--muted);font-size:12px}
+
+  .instructions{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:24px 26px;margin-top:20px}
+  .instructions h2{margin:0 0 14px;font-size:16px;letter-spacing:.05em}
+  .instructions h2 span{color:var(--neon)}
+  .instructions .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+  .k{display:flex;gap:12px}
+  .k .key{flex:none;min-width:46px;text-align:center;background:var(--panel2);border:1px solid var(--border);border-bottom-width:3px;padding:8px 6px;border-radius:8px;font-size:13px;color:var(--text)}
+  .k p{margin:0;font-size:12.5px;color:var(--dim);line-height:1.45}
+  .k p b{color:var(--text);font-weight:600}
+
+  .stats-panel{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:24px 26px;margin-top:20px}
+  .stats-panel h2{margin:0 0 4px;font-size:16px;letter-spacing:.05em}
+  .stats-panel h2 span{color:var(--neon)}
+  .stats-panel .sub{color:var(--muted);font-size:12px;margin:0 0 18px}
+  .prev-list{display:flex;flex-direction:column;gap:8px}
+  .prev{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .prev .when{color:var(--muted);font-size:11.5px;min-width:120px}
+  .prev .mode{color:var(--dim);font-size:12px;min-width:90px;text-transform:uppercase;letter-spacing:.06em}
+  .prev .val{font-weight:800;color:var(--neon);font-size:16px;min-width:70px}
+  .prev .acc{color:var(--text);font-size:13px;min-width:60px}
+  .prev .bar{flex:1;min-width:80px;height:8px;background:var(--border);border-radius:5px;overflow:hidden}
+  .prev .bar i{display:block;height:100%;background:linear-gradient(90deg,#7ee08a,#4fd67f);border-radius:5px}
+  .empty{color:var(--muted);font-size:13px;text-align:center;padding:24px 0}
+
+  .studio-brand{display:inline-flex;align-items:center;gap:8px;align-self:center;margin:6px auto 0;padding:5px 14px 5px 6px;border-radius:14px;background:#0d0d12;border:1px solid rgba(255,74,42,.6);box-shadow:0 0 14px rgba(255,74,42,.3);line-height:1.15}
+  .studio-logo{display:block;width:28px;height:auto;border-radius:8px;flex:none}
+  .studio-txt{display:flex;flex-direction:column;gap:1px}
+  .studio-txt strong{font-size:13px;font-weight:800;letter-spacing:.06em;color:#ff6b4a}
+  .studio-tag{font-family:ui-monospace,Consolas,"Courier New",monospace;font-size:9.5px;letter-spacing:.02em;color:#c9a29a;white-space:nowrap}
+  .foot-note{text-align:center;color:var(--muted);font-size:11px;margin-top:8px}
+  .foot-actions{display:flex;justify-content:center;margin-top:22px}
+  .btn-donate{display:inline-block;background:linear-gradient(90deg,#ff4a2a,#ff6b4a);color:#160b08;font:inherit;font-size:13px;font-weight:700;padding:10px 20px;border-radius:10px;border:1px solid rgba(255,255,255,.08);text-decoration:none;box-shadow:0 4px 16px rgba(255,74,42,.3);transition:.15s}
+  .btn-donate:hover{box-shadow:0 6px 22px rgba(255,74,42,.5);transform:translateY(-1px)}
+
+  /* компактный заезд: весь экран в одном вьюпорте */
+  #racePlay{padding:12px 16px}
+  #racePlay h2{margin:0 0 2px;font-size:13.5px}
+  #racePlay .etym{margin:5px 0 4px;font-size:10px}
+  #racePlay .words{font-size:15px;line-height:1.38;min-height:38px}
+  #racePlay .live-stats{margin-top:6px;gap:14px}
+  #racePlay .lstat b{font-size:17px}
+  #racePlay .lstat span{font-size:10px}
+  #racePlay .race-actions{margin-top:6px}
+  #racePlay .track-wrap{margin:10px 0 5px}
+  #racePlay .race-standings{padding:5px 10px;margin:5px 0}
+  #racePlay .race-standings h4{margin:0 0 6px;font-size:11px}
+  #racePlay .standing-row{padding:2.5px 0;font-size:11px}
+  .race-section{display:none}
+  .race-section.show{display:block}
+  .race-lobby{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:26px;margin-top:6px}
+  .race-lobby h2{margin:0 0 16px;font-size:17px;letter-spacing:.04em}
+  .race-lobby h2 span{color:var(--neon)}
+  .lobby-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  @media(max-width:760px){.lobby-grid{grid-template-columns:1fr}}
+  .lobby-col{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:18px}
+  .lobby-col h3{margin:0 0 10px;font-size:14px;letter-spacing:.05em;color:var(--dim);text-transform:uppercase}
+  .room-code-display{display:flex;align-items:center;gap:12px;margin:12px 0}
+  .room-code-display b{font-size:26px;letter-spacing:.18em;color:var(--neon);text-shadow:0 0 16px var(--accent-glow);background:rgba(255,74,42,.07);border:1px solid var(--neon);border-radius:10px;padding:8px 14px;font-variant-numeric:tabular-nums}
+  .field{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+  .field label{font-size:12px;color:var(--dim)}
+  .field input,.field select{background:var(--panel);border:1px solid var(--border);border-radius:9px;color:var(--text);font:inherit;font-size:14px;padding:10px 12px}
+  .field input:focus,.field select:focus{outline:none;border-color:var(--neon)}
+  .code-input{letter-spacing:.35em;text-transform:uppercase;text-align:center;font-size:18px!important}
+  .race-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .race-status{display:none;margin-top:12px;padding:12px;border-radius:10px;background:rgba(255,74,42,.08);border:1px solid rgba(255,74,42,.4);font-size:13px;color:var(--neon-soft)}
+  .race-status.show{display:block}
+  .player-chip{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:8px 12px;font-size:13px}
+  .player-chip .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .player-chip .nm{color:var(--text);font-weight:600;flex:1}
+  .player-chip .host-tag{color:var(--neon);font-size:11px;letter-spacing:.06em}
+  .player-list{display:flex;flex-direction:column;gap:8px;margin-top:8px;min-height:40px}
+
+  /* панель выбора внешнего вида */
+  .appear-panel{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-top:16px}
+  .appear-panel h3{margin:0 0 12px;font-size:14px;letter-spacing:.05em;color:var(--dim);text-transform:uppercase}
+  .appear-cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  @media(max-width:620px){.appear-cols{grid-template-columns:1fr}}
+  .appear-col{display:flex;flex-direction:column;gap:8px}
+  .appear-label{font-size:12px;color:var(--dim)}
+  .appear-opts{display:flex;flex-wrap:wrap;gap:8px}
+  .aopt{width:38px;height:38px;border-radius:9px;border:2px solid var(--border);background:var(--panel);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:.15s;padding:0}
+  .aopt:hover{border-color:var(--dim)}
+  .aopt.on{border-color:var(--neon);box-shadow:0 0 10px rgba(255,74,42,.35);transform:translateY(-1px)}
+  .aopt.locked{opacity:.35;cursor:not-allowed;filter:grayscale(.7)}
+  .aopt .swatch{width:22px;height:22px;border-radius:50%}
+  .aopt .mini-board{width:24px;height:6px;border-radius:3px}
+  .appear-unlock{color:var(--muted);font-size:12px;margin:12px 0 0;line-height:1.45}
+
+  /* ---- трасса / скейтбордисты ---- */
+  .track-wrap{position:relative;margin:6px 0 10px;overflow:visible}
+  .track-lane{position:absolute;left:0;right:0;height:52px;border-bottom:1px solid rgba(255,255,255,.05)}
+  .track-lane:nth-last-child(1){border-bottom:none}
+  .track-line{position:absolute;left:0;right:0;bottom:6px;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(255,255,255,.04),var(--border) 30%,var(--border) 70%,rgba(255,255,255,.04))}
+  .track-finish{position:absolute;right:6px;bottom:0;width:4px;height:100%;border-radius:2px;background:repeating-linear-gradient(180deg,#ff4a2a,#ff4a2a 7px,#0d0d12 7px,#0d0d12 14px);box-shadow:0 0 10px rgba(255,74,42,.45);z-index:1}
+  .track-finish::after{content:"ФИНИШ";position:absolute;top:-14px;left:50%;transform:translateX(-50%);font-size:8px;letter-spacing:.12em;color:var(--neon);font-weight:700}
+  .racer{position:absolute;left:0;bottom:2px;display:flex;flex-direction:column;align-items:center;gap:0;transition:left .12s linear;will-change:left;z-index:2}
+  .racer svg{display:block;width:32px;height:42px;overflow:visible;transition:transform .2s}
+  .racer.me svg{filter:drop-shadow(0 0 10px var(--accent-glow)) drop-shadow(0 5px 5px rgba(0,0,0,.4))}
+  .rname{font-size:9.5px;color:var(--dim);white-space:nowrap;margin-top:1px}
+  .racer.me .rname{color:var(--neon);font-weight:700}
+  .rplace{font-size:8px;line-height:1.1;color:var(--muted);letter-spacing:.06em}
+  .racer.me{z-index:3}
+  /* анимация качения колёс */
+  .wheel{transform-box:fill-box;transform-origin:center;animation:wheelSpin .38s linear infinite}
+  @keyframes wheelSpin{to{transform:rotate(360deg)}}
+  /* анимация ног: "подъём-опускание" колен */
+  .leg-f{transform-box:fill-box;transform-origin:50% 0%;animation:legF .36s ease-in-out infinite}
+  .leg-b{transform-box:fill-box;transform-origin:50% 0%;animation:legB .36s ease-in-out infinite}
+  @keyframes legF{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}
+  @keyframes legB{0%,100%{transform:rotate(0)}50%{transform:rotate(14deg)}}
+  /* руки: раскачивание для равновесия */
+  .arm-f{transform-box:fill-box;transform-origin:50% 0%;animation:armF .7s ease-in-out infinite}
+  .arm-b{transform-box:fill-box;transform-origin:50% 0%;animation:armB .7s ease-in-out infinite;animation-delay:.35s}
+  @keyframes armF{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(10deg)}}
+  @keyframes armB{0%,100%{transform:rotate(22deg)}50%{transform:rotate(-8deg)}}
+  /* корпус: покачивание вперед-назад */
+  .rider-body{transform-box:fill-box;transform-origin:50% 100%;animation:bodyRock .36s ease-in-out infinite}
+  @keyframes bodyRock{0%,100%{transform:rotate(-3deg) translateY(0)}50%{transform:rotate(2deg) translateY(-2.6px)}}
+  /* ноги-шарниры + скейт: лёгкий подъём при прыжке */
+  .board-move{transform-box:fill-box;transform-origin:50% 50%;animation:boardBob .36s ease-in-out infinite}
+  @keyframes boardBob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-2.4px) rotate(1.4deg)}}
+  /* корпус в скорченной позе чуть ниже при ускорении */
+  .racer.lev{filter:none}
+  .racer.lev svg{filter:drop-shadow(0 0 16px rgba(90,200,255,.65))}
+  .lev-board{transform-box:fill-box;transform-origin:50% 50%;animation:levFloat 1.5s ease-in-out infinite}
+  @keyframes levFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
+  .lev-wave{transform-box:fill-box;transform-origin:center;animation:levWave 1.1s ease-in-out infinite}
+  .lev-wave:nth-child(2){animation-delay:.3s}
+  .lev-wave:nth-child(3){animation-delay:.6s}
+  @keyframes levWave{0%,100%{transform:translateY(0) scaleX(1);opacity:.45}50%{transform:translateY(-5px) scaleX(1.15);opacity:.9}}
+  .racer.lev .rider-body,.racer.lev .leg-f,.racer.lev .leg-b{animation-play-state:paused}
+  .racer.lev .rider-body{transform:translateY(-6px)}
+  .racer.lev .leg-f,.racer.lev .leg-b{display:none}
+  .racer.lev .head-group{transform:translateY(-4px)}
+
+  .race-standings{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin:10px 0}
+  .race-standings h4{margin:0 0 10px;font-size:13px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
+  .standing-row{display:flex;align-items:center;gap:12px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px}
+  .standing-row:last-child{border-bottom:none}
+  .standing-row .pos{width:20px;color:var(--muted);flex:none}
+  .standing-row .sname{flex:1;color:var(--text)}
+  .standing-row .sbar{flex:1.6;height:8px;background:var(--border);border-radius:5px;overflow:hidden}
+  .standing-row .sbar i{display:block;height:100%;background:linear-gradient(90deg,var(--neon),var(--neon-soft));border-radius:5px;transition:width .12s linear}
+  .standing-row .spct{width:48px;text-align:right;color:var(--neon);font-weight:700;font-variant-numeric:tabular-nums}
+
+  .keyboard{padding:20px 0 0;display:none}
+  .keyboard.show{display:block}
+  .kb-row{display:flex;justify-content:center;gap:5px;margin-bottom:5px}
+  .kb-eyebrow{text-align:center;color:var(--muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
+  .kb-key{background:var(--panel2);border:1px solid var(--border);border-bottom:3px solid #0a0a0e;color:var(--dim);min-width:36px;height:40px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;font-family:inherit;transition:.05s;user-select:none}
+  .kb-key.press{background:var(--neon);color:#160b08;border-color:#ff6b4a;box-shadow:0 0 12px var(--accent-glow);transform:translateY(1px)}
+  .kb-key.hint{color:var(--neon)}
+  .kb-key.wide{flex:1;max-width:70px}
+
+  /* ---- уроки слепой печати ---- */
+  .lessons-section{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:24px 26px;margin-top:8px}
+  .lessons-title{margin:0 0 6px;font-size:17px;letter-spacing:.05em}
+  .lessons-title span{color:var(--neon)}
+  .lessons-sub{color:var(--dim);font-size:13px;margin:0 0 16px;line-height:1.5}
+  .lesson-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+  .lesson-card{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;cursor:pointer;text-align:left;transition:.15s;display:flex;flex-direction:column;gap:8px}
+  .lesson-card:hover{border-color:var(--neon);box-shadow:0 0 12px rgba(255,74,42,.12);transform:translateY(-1px)}
+  .lesson-card .ln{font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+  .lesson-card .lt{font-size:15px;font-weight:700;color:var(--text)}
+  .lesson-card .lkeys{font-size:11.5px;color:var(--dim);font-family:ui-monospace,Consolas,monospace;letter-spacing:.04em}
+  .lesson-card .lstatus{font-size:12px;font-weight:600}
+  .lesson-card .lstatus.done{color:var(--correct)}
+  .lesson-card .lstatus.locked{color:var(--muted)}
+  .lesson-card .lstatus.open{color:var(--neon)}
+  .lesson-panel{margin-top:18px}
+  .lesson-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}
+  .lesson-head h3{margin:0;font-size:18px;letter-spacing:.03em;flex:1}
+  .lesson-head h3 span{color:var(--neon)}
+  .lesson-progress{color:var(--dim);font-size:12px}
+  .lesson-focus{color:var(--dim);font-size:12.5px;margin:0 0 12px;line-height:1.5}
+  .lesson-focus b{color:var(--neon);font-family:ui-monospace,Consolas,monospace;letter-spacing:.06em}
+  .lesson-words{font-size:24px;line-height:1.55;min-height:70px}
+  .lesson-stats{margin-top:18px}
+  .lesson-done{margin-top:18px;text-align:center}
+  .lesson-done p{margin:0 0 12px;font-size:16px;color:var(--correct);font-weight:700}
+  .lesson-done .btn{margin:0 6px}
+
+  @media (max-width:720px){
+    .words{font-size:22px}
+    .words.sm{font-size:17px}
+    .lstat b{font-size:24px}
+    .result-grid{gap:22px}
+    header{flex-direction:column;align-items:flex-start;gap:10px}
+    .config-section{gap:12px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand-title">
+      <img class="logo" id="logoImg" alt="0xCAT Studio" crossorigin="anonymous">
+      <h1>0xCat <span>Typing Lab</span></h1>
+    </div>
+    <nav>
+      <button class="nav-link active" data-view="test" type="button">Тест</button>
+      <button class="nav-link" data-view="race" type="button">Гонка</button>
+      <button class="nav-link" data-view="lessons" type="button">Уроки</button>
+      <button class="nav-link" data-view="help" type="button">Как печатать</button>
+      <button class="nav-link" data-view="stats" type="button">История</button>
+    </nav>
+  </header>
+
+  <section class="config-section" id="configSection">
+    <div class="cfg-group" id="modeGroup">
+      <span class="cfg-label">Режим</span>
+      <button class="opt" data-opt="mode" data-val="time" type="button">по времени</button>
+      <button class="opt on" data-opt="mode" data-val="words" type="button">слова</button>
+      <button class="opt" data-opt="mode" data-val="quote" type="button">цитата</button>
+    </div>
+    <span class="sep"></span>
+    <div class="cfg-group" id="lenGroup">
+      <button class="opt on" data-opt="len" data-val="10" type="button">10</button>
+      <button class="opt" data-opt="len" data-val="25" type="button">25</button>
+      <button class="opt" data-opt="len" data-val="50" type="button">50</button>
+      <button class="opt" data-opt="len" data-val="100" type="button">100</button>
+    </div>
+    <span class="sep"></span>
+    <div class="cfg-group">
+      <span class="cfg-label">Словарь</span>
+      <button class="opt on" data-opt="lang" data-val="ru" type="button">RU</button>
+      <button class="opt" data-opt="lang" data-val="en" type="button">EN</button>
+    </div>
+    <div class="cfg-group">
+      <button class="opt" data-opt="punct" data-val="1" type="button">Пунктуация</button>
+      <button class="opt" data-opt="nums" data-val="1" type="button">Цифры</button>
+    </div>
+    <div class="right-cfg">
+      <button class="icon-btn" id="kbToggle" type="button" title="Клавиатура">⌨</button>
+      <button class="icon-btn" id="blurToggle" type="button" title="Размытие">◈</button>
+      <button class="icon-btn" id="soundToggle" type="button" title="Звук">♪</button>
+    </div>
+  </section>
+
+  <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+
+  <canvas id="audioCtx" hidden></canvas>
+
+  <section class="test-area" id="testArea">
+    <p class="etym" id="etym"></p>
+    <div class="words" id="words" role="application" aria-label="Текст для набора"></div>
+    <textarea class="hidden-input" id="hiddenInput" aria-label="Поле ввода" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+    <div class="live-stats">
+      <div class="lstat wpm"><b id="lwpm">0<small></small></b><span>wpm</span></div>
+      <div class="lstat"><b id="lacc">100<small>%</small></b><span>точность</span></div>
+      <div class="lstat"><b id="ltime">0<small>с</small></b><span>время</span></div>
+      <div class="lstat"><b id="lchars">0<small>/0</small></b><span>символы</span></div>
+    </div>
+    <div class="result-panel" id="resultPanel" hidden>
+      <h2>Раунд завершён</h2>
+      <p class="quote" id="bestQuote"></p>
+      <div class="result-grid">
+        <div class="rstat wpm"><b id="rwpm">0<small></small></b><span>wpm</span></div>
+        <div class="rstat"><b id="racc">100<small>%</small></b><span>точность</span></div>
+        <div class="rstat"><b id="rraw">0<small>wpm</small></b><span>raw wpm</span></div>
+        <div class="rstat"><b id="rchars">0<small></small></b><span>символов</span></div>
+        <div class="rstat"><b id="rcons">0<small>%</small></b><span>стабильность</span></div>
+      </div>
+      <div class="result-actions">
+        <button class="btn primary" id="retryBtn" type="button">Ещё раз</button>
+        <button class="btn" id="newBtn" type="button">Новый текст</button>
+      </div>
+      <p class="best-tag" id="bestTag"></p>
+    </div>
+  </section>
+
+  <div class="hint-bottom"><kbd>Tab</kbd> перезапуск · <kbd>Esc</kbd> меню · начните печатать, чтобы стартовать</div>
+
+  <div class="keyboard" id="keyboard">
+    <p class="kb-eyebrow">раскладка qwerty</p>
+    <div class="kb-row"><span class="kb-key">`</span><span class="kb-key">1</span><span class="kb-key">2</span><span class="kb-key">3</span><span class="kb-key">4</span><span class="kb-key">5</span><span class="kb-key">6</span><span class="kb-key">7</span><span class="kb-key">8</span><span class="kb-key">9</span><span class="kb-key">0</span><span class="kb-key">-</span><span class="kb-key">=</span></div>
+    <div class="kb-row"><span class="kb-key wide">Tab</span><span class="kb-key">q</span><span class="kb-key">w</span><span class="kb-key">e</span><span class="kb-key">r</span><span class="kb-key">t</span><span class="kb-key">y</span><span class="kb-key">u</span><span class="kb-key">i</span><span class="kb-key">o</span><span class="kb-key">p</span><span class="kb-key">[</span><span class="kb-key">]</span></div>
+    <div class="kb-row"><span class="kb-key wide">Caps</span><span class="kb-key">a</span><span class="kb-key">s</span><span class="kb-key">d</span><span class="kb-key">f</span><span class="kb-key">g</span><span class="kb-key">h</span><span class="kb-key">j</span><span class="kb-key">k</span><span class="kb-key">l</span><span class="kb-key">;</span><span class="kb-key">'</span></div>
+    <div class="kb-row"><span class="kb-key wide">Shift</span><span class="kb-key">z</span><span class="kb-key">x</span><span class="kb-key">c</span><span class="kb-key">v</span><span class="kb-key">b</span><span class="kb-key">n</span><span class="kb-key">m</span><span class="kb-key">,</span><span class="kb-key">.</span><span class="kb-key">/</span></div>
+    <div class="kb-row"><span class="kb-key wide">Space</span></div>
+  </div>
+
+  <section class="race-section" id="raceSection">
+    <div class="race-lobby" id="raceLobby">
+      <h2><span>//</span> Гонка на скорость печати</h2>
+      <div class="lobby-grid">
+        <div class="lobby-col" id="colCreate">
+          <h3>Создать комнату</h3>
+          <p style="margin:0 0 8px;color:var(--dim);font-size:12.5px">Ты будешь хостом: настроишь и запустишь заезд. Другие входят по коду комнаты.</p>
+          <div class="field">
+            <label for="raceMaxPlayers">Игроков (2–16, включая тебя)</label>
+            <select id="raceMaxPlayers">
+              <option value="2">2</option><option value="3">3</option><option value="4" selected>4</option>
+              <option value="6">6</option><option value="8">8</option><option value="10">10</option><option value="16">16</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="raceTime">Длительность заезда (секунд)</label>
+            <select id="raceTime"><option value="30">30 с</option><option value="60" selected>60 с</option><option value="90">90 с</option><option value="120">120 с</option></select>
+          </div>
+          <div class="race-actions"><button class="btn primary" id="raceCreateBtn" type="button">Создать комнату</button></div>
+        </div>
+        <div class="lobby-col" id="colJoin">
+          <h3>Войти по коду</h3>
+          <p style="margin:0 0 8px;color:var(--dim);font-size:12.5px">Введи код комнаты, которую создал хост.</p>
+          <div class="field">
+            <label for="raceCodeInput">Код комнаты</label>
+            <input class="code-input" id="raceCodeInput" maxlength="8" placeholder="XXXXXX" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="race-actions"><button class="btn" id="raceJoinBtn" type="button">Подключиться</button></div>
+        </div>
+      </div>
+      <div class="appear-panel">
+        <h3>Внешний вид</h3>
+        <div class="appear-cols">
+          <div class="appear-col">
+            <span class="appear-label">Скейтбордист</span>
+            <div class="appear-opts" id="riderOpts"></div>
+          </div>
+          <div class="appear-col">
+            <span class="appear-label">Скейт</span>
+            <div class="appear-opts" id="boardOpts"></div>
+          </div>
+        </div>
+        <p class="appear-unlock" id="appearUnlock">Магнитоподвес разблокируется, когда разовьёшь скорость > 350 симв/мин в гонке.</p>
+      </div>
+      <div class="race-status" id="raceStatus"></div>
+      <div class="room-code-display" id="roomCodeDisplay" style="display:none">
+        <span style="color:var(--dim);font-size:13px">Код комнаты:</span><b id="roomCodeValue">______</b>
+        <button class="icon-btn" id="raceCopyBtn" type="button" title="Скопировать">⧉</button>
+      </div>
+      <div class="race-actions" id="hostRaceActions" style="display:none">
+        <button class="btn primary" id="raceStartBtn" type="button">Старт заезда</button>
+        <button class="btn" id="raceLeaveRoomBtn" type="button">Выйти из комнаты</button>
+      </div>
+      <div class="player-list" id="racePlayers"></div>
+    </div>
+
+    <div class="race-lobby" id="racePlay" style="display:none">
+      <h2><span>//</span> Заезд</h2>
+      <div class="track-wrap" id="raceTrack">
+        <div class="track-line"></div>
+        <div class="track-finish"></div>
+      </div>
+      <div class="race-standings">
+        <h4>Таблица</h4>
+        <div id="raceStandings"></div>
+      </div>
+      <div class="etym" id="raceEtym">Печатай — и твоя машина поедет вперёд!</div>
+      <div class="words" id="raceWords" style="min-height:90px"></div>
+      <textarea class="hidden-input" id="raceInput" aria-label="Поле гонки" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+      <div class="live-stats" style="margin-top:16px">
+        <div class="lstat wpm"><b id="raceWpm">0</b><span>wpm</span></div>
+        <div class="lstat"><b id="raceAcc">100%</b><span>точность</span></div>
+        <div class="lstat"><b id="raceTimer">60</b><span>секунд</span></div>
+      </div>
+      <div class="race-actions"><button class="btn" id="raceBackLobbyBtn" type="button">← В лобби</button></div>
+    </div>
+  </section>
+
+  <section class="lessons-section" id="viewLessons" hidden>
+    <h2 class="lessons-title"><span>//</span> Уроки слепой печати</h2>
+    <p class="lessons-sub">Проходи уроки по порядку — каждый учит новую группу клавиш. Ввод ловится автоматически, как в тесте.</p>
+    <div class="lesson-list" id="lessonList"></div>
+
+    <div class="lesson-panel" id="lessonPanel" style="display:none">
+      <div class="lesson-head">
+        <button class="btn" id="lessonBackBtn" type="button">← Все уроки</button>
+        <h3 id="lessonTitle"></h3>
+        <span class="lesson-progress" id="lessonProgress"></span>
+      </div>
+      <p class="lesson-focus" id="lessonFocus"></p>
+      <div class="words lesson-words" id="lessonWords" role="application" aria-label="Урок для набора"></div>
+      <textarea class="hidden-input" id="lessonInput" aria-label="Ввод урока" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+      <div class="live-stats lesson-stats">
+        <div class="lstat"><b id="lessonDone">0<small></small></b><span>символов</span></div>
+        <div class="lstat"><b id="lessonAcc">100<small>%</small></b><span>точность</span></div>
+        <div class="lstat"><b id="lessonWpm">0<small></small></b><span>wpm</span></div>
+      </div>
+      <div class="lesson-done" id="lessonDoneMsg" hidden>
+        <p>Молодец, урок пройден!</p>
+        <button class="btn primary" id="lessonAgainBtn" type="button">Повторить</button>
+        <button class="btn" id="lessonNextBtn" type="button">Следующий урок →</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="instructions" id="viewHelp" hidden>
+    <h2><span>//</span> Как печатать быстрее</h2>
+    <div class="grid">
+      <div class="k"><span class="key">⌨</span><p><b>Постановка рук</b><br>Пальцы на «ФЫВА / ОЛДЖ». Это базовая позиция: с неё начинаются все движения.</p></div>
+      <div class="k"><span class="key">F·J</span><p><b>Метки на клавишах</b><br>На F и J — бугорки. Слепой печатающий находит их, не глядя на клавиатуру.</p></div>
+      <div class="k"><span class="key">👀</span><p><b>Смотри на экран</b><br>Не опускай взгляд на клавиши. Экран подскажет, что и где нажать ближайшей клавишей.</p></div>
+      <div class="k"><span class="key">⬤</span><p><b>Точность важнее</b><br>Сначала медленно и точно, потом скорость. Ошибки закрепляют привычку хуже всего.</p></div>
+      <div class="k"><span class="key">⏱</span><p><b>Режим по времени</b><br>30–60 секунд — оптимально для разминки. Читай на 1–2 слова вперёд и печатай на автопилоте.</p></div>
+      <div class="k"><span class="key">🎯</span><p><b>Ровный темп</b><br>Стабильность важнее рывков. Красная линия = сбился темп, отдышись и вернись в ритм.</p></div>
+    </div>
+  </section>
+
+  <section class="stats-panel" id="viewStats" hidden>
+    <h2><span>//</span> История результатов</h2>
+    <p class="sub">Сохранено локально в этом браузере на этом устройстве.</p>
+    <div class="prev-list" id="prevList"></div>
+  </section>
+
+  <div class="studio-brand" aria-label="0xCAT Studio">
+    <img class="studio-logo" id="studioLogo" alt="">
+    <span class="studio-txt"><strong>0xCAT Studio</strong><span class="studio-tag">// m&#257;o m&#462; &middot; night energy</span></span>
+  </div>
+  <div class="foot-actions"><a class="btn-donate" href="https://pay.cloudtips.ru/p/d70cea02" target="_blank" rel="noopener" role="button">Поддержать проект · донаты</a></div>
+  <p class="foot-note">Клавиатурный тренажёр · автор: 0xCAT Studio</p>
+</div>
+
+<script>
+"use strict";
+/* ---------- логотип ---------- */
+const LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACFCAYAAACT8/B4AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAADKgSURBVHhe7Z0LmGxXVeeru+q8T727q6uqq1/39s3Nvdzk5nHzTkggkASSkIRHwisJEDAQcOQZkJdPEJG3Mg7qgOOLQXBmMMjD8YE6o4Cg6CCOEpAPFFEJOqKOOuCa77fO2VW7dp3q7nv75nbf5Pb3ra+q65yz99pr/ffaa6+99j6l0uRftVJJ7/S89EOel3zB85Kv+X5y305RxUvuK3vJfZGX3DdTyf5379ktBG/wCK/wvNO8ortMh+mH0GmpVEpdZY/9+X50g+el9/p+VTJKd5Q8P5WGn8qCn0jfT+SmaihzQSrlgnt3muBpLkyVx56fKM/wThvce088Zfr0vPRz6NjVu/75fvyq0c1uATtDJa8qj6hG8q6uJ6cnsdzTL0snTGSm4N6dJnhaCBP5QL8s+5NYeYZ32uDeu3OU8VKpxK8aU77nJU/eTYo3NOOlshwn8vGlstw976tQS95u6VXjBE/w9s6uJ3fPB8ozvNMG996dJ6xB8qRc/fWG56Vfnbxp56nspRIEqbx9wZMvr87KK+b8XdajxgneXjHvy5dXZ+TtHU95pw3ufTtPOhx8Bd2XKpX0rt3Y+w01/VRuqofyb3tLcmsjFN9LJSq4b6dJefJS5fHf1ktyUy1U3t37dg9VBd2XPC/9yG4EQOCnkvqprPqxXBBH8t5ORW6shrKIc+UluwoE8AJP8IYTCK/nx5Gs+bG2gba4z+w86TDwYcb/L05e3HmK/VQ6fiIPiWJ5aj2Uv1qekTfPeXJGHMuSn0i14JmdIniBJ3iDR3iFZ3inDbTFfWY3kOclfwYA7nMv7DTRYxpeKvvCRB5WjeSji2WRfSX52uqM3NYI5YwolvldYgXgAV7gCd7gEV7hGd5pA23ZjVaAOEHJ95O/dS/sNCV+qvP+85JYvn/OF9lbEtlT0s+P9Csq2L1BIrVtCBav3Sb3+laIuuEBXuAJ3mxeXzPnaxtoC21yn995Sr4OAL4+eWHnKPRTaXmJHIxieXwtlM8vz2ZCzen/7SnJy9u+nBPH0t3AvLpKRVkQ5Rui90L2b+Y+uxy3LEPUDQ/wAk/wZvMK77SBttAmynfL2FlK7ttVADCO37KfyMVpJO9a8IbCfH+vLP8H87pekj9cmpXrapHst8yrrSSjXBREedUgG6drwdaJZ9IgK8OAxJRPXWaYggd4gSd4g0d4NXzTBtpCm3afQ7jLAGDG0zPjWJ7ZCORvc4X/5cqMJF4q/xFArGeCfVvHlwuSWAa5Q4iiklxxrjK3RBsApJ5/UjamnLqok7rhAV5U4esl5RFe4Zn/aQNtoU27xW8Z0S4CgI6nfip7c8fvI/28F62X5CUtX0qzNXlIHMu/5GYWAeN0nR3Hski8oEBxYwr0s88xMr/xWXB9GjioizqpGx5U2XtLytvBOFZe4dmAlbao3xImWtbusQK7CADD8TSJ5eWtfDxdL8kXl2e0t816qZQqVfkPnZEV+C/disbbTw8Tmc8VaBQ+ptgC5U6AYBpZz5uyqYs6qfu/dnPHb72kvMEjvMIzvPO7+i0tX9u2kd9y4mmXAIDxteEnsj+M5bpamI2nuVCf3QxUqNxHrH0tiuUba1mP+6e1kryoFcgFcaxjbMtVXk4N5/tGNHa/DY78O3Ws5Kb/xa1AeYAXeII3eFReK1Xl3YA181tCbSNt3R0O4S4BAOOqGU/fao2nf7w0q+bSjqcj2DfMj6zAxwZlub4WyRlhIl2AtEVFHy1RJqafOqiLOqnb8ApPBqgQPKPkP2YWk/NK24zfsjumhccZALb3TQO3QoyJ3UoiZ4Wx3F5nPB31/qc2wjGhQqyu9cNE7sNBzD3tN8z78rAkltP9RHo4kmPE8DAiInNFlF3LnjH/j5eTatn7/UTrok5TP7zAk7vyB++0wQDgKyuz2kbaSptpuyuPaVQ0G9k+HScAwBRMNr1MmMTEl8NEVnJanUJrYSKnhYlcEMby2GooH+iNxtPfG8xKxStO/kCw39UeOVlfXJ6V5zVCuSaJ5NwwlodEiRyI4qnEvNx82t/d+2yiTMqmjuc1Aq3T8AovLlAheKcNtMXwShtpK22m7cjAlYshIz9kiUyRLTJG1scHCMcBADACksmCwcs9mMRyfhLLZWkkD00juXwDengayXVJJE9rhPK2jif/bAIp6yW5sTbZ+w3hZLWCRL6Se9/QL/fL8h2tQJ5UDeW6NJJrqseXKJOyqYO6TL3wAC/w5PIJ0QbaYgBAG2krbabtyMCVi03IEFkiU2YYe8NYZY3Mtw+CbQKA8dnMh2GOhv7YvCe/tViW3zU0mE6f7Jfl0/1Z+aOlWfk6Jj33/HmetfWi3m+oVK7KC1u5k7WnJP+6pySfW5qVzyzOyu/3Z+VTg7J8asCnTea3omtF942IMimbOqjL8AoP8OLyZ4g20BbaZHilrbSZtiMDVy5jlMuR53+s46mMkbWJf2xvSrlNAJgVu9OjWG5vhPJleuS+TDBbIqvHmx71zb0lRXupXFPB0YOmUyqfySNw5vlhuW5d2yVTplXP/1qaVR4m+bKINpRr2ibaNnze0NHwuq+kMkbWyHz7K43bBAAIZKy6ohrJZ1HEvpL87+VZ+ZGOJ6+d8+V72758j0PmNz5f1/LlbXO+esp/tzYjf782I19dmZF3LHjyEwueRtWm0TsXPJ1300u+sWdGQ7B/vTojP7tQkTe0fHk95c8dH/rBtq9lUvbfrGZ1UefvDmaVB3hx+bOJttAm2kYbaSttpu3IoEhOtrxe0/blhzueyhYZYz0ur0bqH2xvWXwbAMD0kPGyHiXygtwU/9XKjNzVCuSR1UhXwVgfPxTHGsFz6ayERI9YrowjeUojlOe1AnlZO5DvmfN1jKTBNgEql0i7et28L69q+/Kili/PbAbymDSUh8aRXKi+CGNnJBcMKXbIvjZ53TxPWZRJ2c9shhp7oM7XzWc8uHxBLv+0ibbRRtpKm2k7MkAWrnwgZIcMkSVBp+e2AgU5sn5+K1DZo4NjHwa2CYA5P5EDcay9BKZ+e7Es16aRnBPFMvCy5dq2z/w8S5M2xPi1EiSyFiSyP0jkDD+W84JYLoliuSyK5aFjFMnlDl2hFOef2W+XhJEcCSIt6/Qgln1BIutB7BC/2bS16/uCrMwz/VjroK4RHyNy+RxvRyyXhVkbaesZQaxtRwbIApnYcuJ7C2fPS1WWyBTZ/k7uSyBzZI8OdgQAeKDMlQ8lsbweAOwryW/1y3JFGsmeIJGgkmovelo9kCfVQ6Un10O5tR5q/BxiTvy0eijPqIdyRz2UZ9ZCeZZF31YL5Ntqfv45SXfmZP5/Vj3QhZc7GoE8Iye+b4fscp4F1afXX0TPUhq1iTbSVtpM25HBbblMkA0yMvJ6WiNQGSJLZIpskTGyRubIHh0c+2xgmwDACTkzieWHcgD8Zr8sl6aRdINsPZ8gyFyQ6LIqcfQ2cfTQoiCVjkUL4Yi6RPYs6llE0MWmxQIaHGdyy4dcPmweIZt/u20dQ8jDpjCTEbJCZsiOJFPiEMgU2SJjZI3MkT062FUAuCSNlPGrGArw5vM8fqJYLNdCNA7CgTE0vnqX5DH4RBoWEYodJ+L/NmUCHFEyJHjaKhU9n1G2FjCirF74yMgNH9OOEdltNDkKEHkCkJEPsqrkax/IEFnC10kDgHkHALp+XrBWb1babKEZQbrKNQowxBYxW2nUafemzKok4xQ6tOH10fNZ2ePlu/W7/BUDBCBbAMnbr8vNeScwckJmNgCo/6QCwCPTSM5NYo2PFyrfWmUbV/6oN40rf3pvHikoUTM6VcFBIgubkHu/TfMsOysARvVNgiAjGwDTQGCvMk5YhyBb90CGyPKkA8Aj0mwqiPl3zXyR8m0A2CZ2y4rXHjzZ610FKzEmu79NIbc8gGX8lyIQTALBBsFo6NoIBAYAyE6ngCcrAJg/GwBMKN8ZL8d7/sbKn1D8VpQeJOpIKeGY2f9bvw/vLwDJBBAcPjYHgT3EWUNBTq4VQHbI8KQEwNVpJBflACgy/UXK30rPHwp8i719QskbkQGG8d4LypsAwlGDYOTj2DIoAgGyQ4bIkrKR7UkBAIT0aBsAORX1fntsNACwvfBx5Y+mS/YYP6YgnXIV9PKC6aSZqg0/beU7z7vluz5GBgDbQcycxHEAZO0rHAos+bgAQJbUfVIAADO1aAGAe10AFCsfQWWCy7z4yR43pvxcAbbyx5RnKVCV7X6a70VkXXdBZADg8qb8DX0D044ROOw2cI22mra7VsCAANkZACDTXT8E/Ea/rOvXgwIAGIS7pt8oHuGwg4Z8O3banBbESoRk+a2fK8Ao3x2jXRPuKtL8Pxa8oc6cuF4UzDHPTQwNTv2qYMtBXAhSfZY9g3v8LJxMe/YGsYZ+aSvAwDpsFQDIFhnvWgCYUPBWAGDQT2/oBlmo84wwlvPiWBuK43Nl7kiy725/EGu5wx5oKcDupRPKs5TsRu5sABRdH7MI+XfbwtgAUBBYMQTKA8gPydv0MNpUzZI8WBpmnwDgJrmDocI4hTYIkJ0BAG23Q8G7DwB5IgcNHQIgzQDgKt8AgJ6PUE8LsoRQ9tT/wJwvv9iryK8tluXX+mW5p1eR72aPXRzrwgn3Tyg/75Vu791IuRrKza/RuyD3Hts62KCy6ywCAN+XAXQU6wre+7oV+ZV+WX59sSwf7pd1dZC4P8o9GGZ7B5FFIQDSEQCQrUks2X0AyC3AGABYyJg69mdmf2+eDfy8ZpDlFDgJIpR779KMbqwgpRpFqcBts+woaUKRBXH8zagQCA7AjNVxhwJ+Iz2OIM6HyHMkScZJBPmL1Rn5vjlfLk0z68azrhVAdicPAIosgAUAt/fjDZPoeDiK5Sn1UP4830qlGTI27S3Jxxdn1XweMABwHL1pY7yrVEPDRR6WYfmNT6xAwb1DMFgWYsIaOCDgd8z7RWkk7zYbRwraRX7gi5qBbi7FV0Amtj9w0gPgYgOAiXBv5gmvBomcn8ajTaCOgIwF+O+9sgoCC4AijPKHinfMvKtAo2B3hc8GgUtuGa5FGfoFtiXIzT+/7wkTOSeN5e3WHoaiNiIzMqqwGPgCLgAuPhkA8AYzBEwDQIH5xwOm0aQ2/QaNsoWztyR/vTIjv9SryM8tVDTxEkuBo4jwh+O96fXTlD9F8UsW2f+796lVsMkFgQVAMxwZvwQfgPGddf6fWfB0G9sX2CrmAOCLK7Oa6Lk/yvYi2JZyIwAg8zN2CwDe5FiAJQcA48o3AMg2goL+X3UA8A9rJU214piVhybs+mEKlWi5pscZAIwcvWx4yBSfzRhs5dtK3wrZIMiAEA9BRV1mWBgCwB6W8vt0FhBkqW9PqIWaEqZDnWkrZwgoAKIsydOJDioA8lkAbVcA5LOAN83vEgtAPlsRAEhfKgZAFgXD3OHVs3f+J7vWELC3pMmTL2v52vAzg1hWUWje62zTn/X8VPpRVRbjmiwmIxrEVRlEaaZQwOMomM0W5tN8H6P8GcrQsqyy+3FN69S6C0Cgw0BuhbAEB/xYHp5EcmcjkE8bRzdv628ultW/2RfG2inswBAyRobIcgwA6xkAkP2OA4D1apgxAGCjwxAAaaz3uQAwwR8cH6Z3mHjdZJlbgH9ZK8n3zvkqtNP8bNw3ZnZoduOq9KsN6dXb0m/OS7/dkX57QWkRanVk0JyTQa0lS0ldlqJ0qOzNiHv1mVpLy6AsLTMvX6k5n9UND3F16lDQDVPZ4ydySRzJcxrBaDNL3ta3zPtycRLJaj4V3AgAyNa2AMh+RwFA8iJTHQXAvpL8jw0AMDL/mbdrYgBnhrE8rhbKJ8xGy7xnMGZeXY3kYG7ajaPVi6rSqzalhwLmutJbWJReb0l6iyvSW9ojveU90h+syWJ/WRa7Axl0+jJoL8hSvS3LSW2oZLPtyt5+pZTU9F6e4VnKoCzKpOze0pr0FlezOql7rpfxAhCiaqFDSGIpQxly+jdr/AcM5DAeiTjjwABgBAIFQDoOAGSsAJjzVfboYEcAgGknc3UIgAILcMkEAEaLPcwCEM6hIJbrq5E6ezYA2FtPYuRZUazlDZVfa0l3bkG63UXpDlalu35AFs48Ip0LL5e5ax8r8zffKp0rrpbukYuld/CwLK6uy6C/rMpcas3LcrUhK9EkAPhtOa3rPYNOT5/hWcqgrIUrrpa5m2+V+WsfK52LLpeFw0e07u7iqnQXBtJtL0i31poAAdaL6Svby9SBs9rI/7fUQzmH6a1GBM1i0QgAyHAjAKCDE54VzCoVzBHBsgEwZgGqkwCgcXj/KJ79/MTGL4pjeWI91E0XtofM9qvntwM5O8pi5z0SRWvNTNDdgXRX9krn7PNl7lE3Su3l3y/hPb8s/k+8W8LbnyP+b3xCknf8lLSf9mzpXvZwWdx/SAaLq7LU6ctyc15W0vrYBkz9TGuy3JzTe7i3v/+QPksZlOV/9BMS3P7srI57flnrbD/qRuUBXpSn9oL04BFe85gADuShKJab66H8heMAEukkM/jyJJLT/eyMAxSKjJDVEADV6QBAByfcAhgAYJqPBgAgnPx3FkbY8EBcHO+YTRacBWCPjd/aU5J/1wrUAigAkrp0m/PS7fSlu7QmncNHpPX4p0j43g9J6RvflJKIlO96sfilkpT++M+z/z/3F1J/xffLwhVXyWD9dFnqL8nyXFdW6i1ZjbJdTUpRKiv1pl5boufTs6+4ShqvfI2UP/cVLYsyKZs69P+//6aEP/9B5QFe4El5g0d4za0AAODAyMfVIvlLs6U9B8Bfrc7oNnNSwZEbbUU2+EY4hCSHXoIPsAEAsBzIeNpJZhvTNgAAc1S+IQCSEQBANAJhPLyuGun5fz/e8eTX+2X5G8cxoqzPDmblMbVQe48OAWlDuq2O9rSFtX0yf+nDJX3tW6X0ryKlfxIp/YtI5dJHSFAqyey778mUJCKV3/ucDguLZ54rS4MVWe70ZKXRltW4qluzdXt2XJWVxpxe4x7u5ZnK739+WM7sz/2ill257JFal6kzfe2blRd4UisAj/CaT1cZAk4PY4136PZ3O9q5tyT/sDojHxvMyk8tePKDc748mX1/7AAOsn1/m1kAdMB9JxwAVEpvnuoEWhbAmH96A9vHzU4iVXpBhOxPl2flBc1APWdmAUwBCwHwOgcAFz88A8DPvn8EgE/fmwHg8LmyPFiVlU5PVhtzsmYBgO/8xrWlwWoGgFtulcqnLQD8zPszAFxy5QgA/yqS/sBbJgDQswDAdJAAFrMdFoDY2TM8T9B8Glov6ZlDh5NYp4+cA7AZAJDpjgCAPHYqVwDkCnVnAaMhIAMAjWLq8hYOenKU/ncr2YbJ9/cqcnfb15XB80z0zxoCemYIOOs8aT3hqRL+woel9I1vZSb/zhdkQ8Bnv5z9//m/lMarXiPdh10tg/UDstJflpW5rqzWW7IWpRquhfjOb1xb6S/pvToEvOq1Uv78VzMQ/NGXsiHgOS/M/v/GtyR834el9finKi9mCNAZQVIbzVryWACznUdXI7krjwz+wdKsnilsywCZ3LNYkYuq2crnEAC2E2hNA40F4L4TCgCIRM+hD5CHgjcCgM77g0TR/WbrpC/TeOb+nKnHDtifXKio03R+DoAsyJJKt9pSR2uhuyQLK+syf/b50r72Jqm+8rUS/NKviPfO94h/x/PE/61PSvLjPyvtZ9wl3cuulMH+Q3nv78tqc172pPWh8ocgSGuy2prXe7h3cDpO4JVaBmVRJmV77/p5rYs624++SZ1AeDFOIDMBeDUrg8YRJJRNT37jvC+/P5jVXcZ27MNYgA/2K3JeSvBrawCgbDqjq5+t0fEEwAYWwAwB9OT9USzPz5d+CYv+sy0Ei1hDp8fQc+hB6lVHVenUWrKgIFjMpmDrB6R35hHpXnS5dK99rHRvuVX6V1wtgyMXy+DgYVlaXZdlej7Kb83LWrUxofwhCKqNHAQ9WcZhXF2XpYOHtSzK7N5ym9bRu+jyrM58Gggv8KS85dNAopaDMJb1MJZzo6z3v3XOG55zaCueIYGd1YD/jXOe7gxGsQoAJxDkAgALcOxbxI8RAMw7FQBbcAJxFg0A6A1rfqJTuyurkW6KfGXbl1/olnUIEMCwWtJPZgE/063I97U9DQs/v+nLXU1fntUM5fa5RG7u1OWGbluu6XfkisWuXDRYlCNLS3J4eUUODJZlX3cga51FWe/0ZK3VkdV6W9aSmiqaNQimfybOzyyD3xQESS0bItqd7NnOopZ1cLCsZVMHdVHnNb2O8gAvt8+lyttzmxmvL275cnfLl+9ssc/fkx+e9+TrmHzamIMeMJAoQl4Am08JfCFPHGVktSUnMNjOSSHbAABpXkdjAcw0kN5Bjh8HLdIz2Pb09EYgv9gtjwCwWpJvEQ6e93VP/lUJ5/SE6hc8qRbortlnt0L5jrlIXtRJ5KXdVF7eTeUVvaq8vF+Vl/Wr8pJuVZ49X5NDtYbsiTPFQ0z7ON+XQ5zvbGXEd34zB1cZIByqNeU58zW5u5uVSdlaRy+Vly6k8qJOrDzACzzB22NrofJK+hYhXl4ccVkSye3VQL66lI/5+dmCHx+U5a5moNYBJ5GAESFhZMRayXAauAULcEIBgFIVAEdhAYwVAATs2zNAODvIQsFuIAiT+PR6oPviEYobazfJH4vE+PHok6rsS2tyMK3K2Wkq56eJxtE5r38tiGUtjIcA4JMTTNQPWS/Ja+b9sWvcyzM8SxmUdVaaatn70qwu6qRusyzsJqeYVUqCO6xmXl8Ns9PCLO//o/2yJsNcEMVqGXk+SxTNZLaVQBA6OPYDo+4PAOTMmmmgCwCz6QMgICBW++jZCEOFk5vHX+mVNUR8OMh8ALP8Cg0I20ZZb13Pj3g7HLMVLZJLkyyZ9FFpJNem2cmcw+leruSHhIlcQ2BmZUaJMO3BMQBkxLOUQVmUSdnUQV3USd1r8GKSRoYrlKPvyIL1jCuTSH68k4M8twAcJ08kkLUAptRmU6mRlwJgC4GgnQPAZkPAhAUYbY4AANx3JI51ley+5VwwqyX55kpJ3jFfkWfUA3lcmpl+YuaY2TubgXx7MzsS5qWMsW1fz+HlvH6+M+5yfApn+d1WDXQ9fk9OCgDOEAwTnWISjILOCzG/1hCQ38+zt9WysihTx3Tqy+tkfIcHeIEneINHeL2hGso1aaj5DpdzvEwcyt11P2tnbuW+uaek4z+pc1jDbC3ALJlbFmCTIeCEAwClTp0FGAtQ4AMY5YN0Qp3MdWn8v2daiFByB/DvV0ry3m5Z3jDnycsaCDc7nePWRqDTQzJocJgYZy8Z9spYDoWZNTgN79vHrGahVaN8YwE4WwfLclZOfF+3er4BAc9SBmVRJgc1UAd1nRdndcMDvMATvMEjK3x3NQL5DpzBpi+vaPryQy1P3tyuyKcXZ8dmAB/qZzLjSBuzBjBmAbYIgGM7hv7+AMAGTqBtAfADEDo9ZHg0fC6U+1Zm9IQsHCp8ANbT8dbNliw+TSoYv9uJHRudTmor2IBho99tcpeNaSN1a5AqX/qFt7k8t48YgGYF+bGeMMobzzhcemzNY29J/mSJkHek4OKZY7EA6GJnALAFH2DSAmSNpLE4Wdyv45o1N2bNnBz6u1uBPLkW6vjLsrHuqLEcQIRv8v/c1K9pYHCV7dKGSrfqGSaLGhDkQDAOKvdyCNSlcaSzDNLe39OtZHEAywJw7h/XAQAgyizA0TmBOweALVqA0XLwyAJoTmC+343w71hwJCeiZSyhvrPjyZEkM8OUPUz+zHtZkfLdpA+3RxtlFyneVr4LABsEWa6gyRO0wJlnBTNUsNLJKqBmAuVKtwHAYZM4pATI6BT2xtGhE7jbLACMTbUAzjTQBoBJB8ucwCxGfm4cqyM1zJRxegjlkjeHpSDL1gDAzgB2ATANBEVAKKKNlF9oBUyWcE4Aghy/C9NID5F0w952+3503pML0yz2n+UEZrIaSwjZggU4oU7glgFQmBE0AgBmkykSyv1pkxHkCmq9JJ9ZnpWra5HusysCwEZWYDMgmO/udVv5hb1/EwBosksay/t5lZy74SUHNhs9ee/AmdFoe5gZLreaEbR7AJDvC9gqAIgF4PViBQgNc7oomx1Q9j9Zwvq/e0ryPxezXcfMy9XxsoQ+tALHAIJpVKT4TZVv+QAMAYSWz05iXfn7x9yvoT34AKS7vavjyQ21SC0gQSCcYnsGsKsBULgWULAaOJ4UOu4HmMMfcHyI9LHoQ+iUHPlvbwW6IZRz+J/TDOTaWihnE8nLnb4iJ9AdCkzPZixmtoHDyd4CiO8m9m8Tv9lkgkKUtWUA5ADFYcVxJeX7jkYor+Dc3zlfj9VlusgR8GQAZRFAc17A5BCgSaFbGAJOaCh4CADHCXSTQgmjugAwiaEuCIiEsQhC2PTcKDtgCuLNXIz9OIym99sAUBBYO3dQDj1XFcoO3SCWg36s00mWZFl/YNhBOQfyo2rZnEnQZ7+fEfl5EBtXKQMAAQJb8ap84/zlyrdnAfDDki5lUy8BL9pDj6eNzPtpM21HBvb0D3kNAbBJWjhDxwkHAMQaNI109wWMbQyxLMD4MDAKCRsQMBzQEzR8mp8lrJTHAKjLxNxNb5sAQa4klIW/cG0cqcJf0grUkvzgvK+HWb9p3tOj1w7jqIWxXKZBnVh76lNqoS5APb6aHef6mCQL0mAJJnq+AaRl/s2agOETvpAHQx1E23iOAyTMARFmarwZANydQcjeWABXP1ujbQKAhigACnYGbbQ1zB4GbBCMjocZnQFEDzFkp1kpWdMvMxygJDxqInbszf/pbkU+sViWVzcD+cxgVr1ugjEvaAdybT2S6+uRvKnjywf6ZXn9fBYafu28L7c3Q92z+KaOJ+u5JTAAsH2QsUWqnEf7AIvR0TDjZwhh8icPjxqN/9DUrWH5ziBjAU54QgjpRyQrgL4hADbYHGoaNG4FskaPA2BkDexzdYYgsHqYAYBaAssxZKxW08+280Yo9y7Nykd6Zc1DZHMmOXe89eMdHU8jczhZP9rx5D0LFbUCHAXPOHtNGula/YvbQb43Mdayi5Rvxn7DW7Hyx9s4fnjUSPnIZgwAUzaHInNjAU54SphJCh0OAY4FcAFQtDvYjgqOQDA6JMocFOWCwDazRvi2JaCXMvZeEUfyXbx7YM7Tt4rggP32oKybTn+1X5YXNgJdhr6pmiVq/rdeRV938+a2p4c63JBG+qqW2xqBbtw44ABgCECr94/1/NyCGeVnALB7/7gFcHv/cHu4dUSMPQSQWmYswI4khRJ5onKYeOMmFmDyfICjtwJDEDhj7RgIcgBoFm6UxRc+0Ctr6hkRt/f0KvLxpVl5+5wnf7g4K8+sh/KdrUC+tjojP9f15Nd7ZXnHnKc9n9U+Nm6QlXQLCSN+rL7FUPl5nUPTb4FU+XUAsJXenx2K7QBgigVA5gYA6OKEAwAHxfgA0wCw2REx9vjngsDuOWMgMBsvjdm1QWABgOwaLMD7Fiq67/ALy7Pyn3sVHf9/pO3J7y2WFQAvawXyycWyvHPOk1/rleWuOsvNrOQF8sJmoEkcrEQyK8h2KFnKt3iwfRXX9NsAcJU/rfdvdkKIDQB0cUIBAFEpJ1wNAcAQUHBGEPe6AMiOfs/IBcCWQGAsgdMDUQxOGg4TaWSs2/OCB17b+tnlWXl3r6Lv23l721Ol4+VfVw11c8o93Yp8anFWXtIONA5xdzvQ5ejfGZSzN3VZABjWacZ8R/GZ8jMvv0j5471/3PO3AYDsNgMAOji2IBC0TQCYlz0PAcBxJ0UAKDgpzAVABoLRxtGMHADYZwTaW7AdAKAopnjw8sZ5T3sxL3j6T93sJVM/1PZ1SCAgw44dTiR7a8fTwBPn+nCgA0vRL20H8oml7PRTXhnDNE4BYA1BYz3fOibOAGDc9I/Gf+MDub1/AgBTjokzPgA62DEAsDWZcKcLAJxDGwBF5wQWgcAWkAHAGAisU0JtwQ+BkJtnnDUibI9MIrmnX1FFvmuhouaeN3Dc0Qx1c8oVSSRHwlgen4ZyMW8I5b1ABIX8WB4dRXpEDXkJhKA59AlwDXu+w8MIoCMndlz5pn20dTzsa3v+RvlFB0UWAWDHtodTKYcTjAEgPyhyAgBTDooeCWD6UDD+WzEw3GGC8ZneyvydqN9ZcRaJIyLHXkN+AyA4dmw9I3GTpBPiB8wgNDScRwVJ6CBCSQ9E+e7YPt7LJ3v4pOkf+T5u7zfy2RAA1hCA7Hf0gAgqZ6dPkQUgkdK2AJsdFp0JxUQIjRUgrIv3bSjbx09en5KT8Mnr26G97LKNYjk9yiKChIOVwiyli99IHeNcHtbh6eGn5c9AfOcajiSkFoC1iDwJ1BD1jyjjbXxRKR4DwKiNo9D4UPmWfNzDopFlkQVA9jsOAA4qGs4CLAsA0+Z9Aa4FGB8KbCtgxweyMfScOMutJweP3Pnzofz9xPx+QX6dT/sdgBcmkVwUZ8Qi00UbEPfaNLyWP39hThPvGczr1vcL6md2LCzWhv/hnTaM/Bwz7hvlT/b+ouPixwBgLMBuOSRq7Ji4KQAgVr0RCOyx0AYBvca8cMkWViZA13qMAGTGWnc4MZ8bkfvcNPPtmnG7N48Uavf87Hmbb1f5NgDsF0YgS6bcNgCQ+a4BwPCo2HwIgNlpABjzBQoDROOWwFWioaKxP3stmzNdtMk4bs4UcuK+aZTPPtTRU2evyA9wQWODZVL5CoDc/NvK3wwAu+qgSPukUE79gFli6TDP688AQOFLozaMEo5620ig9hQx8xGMonH8dEUwjwi6XrohfjcRQ+IFkD6TP+eu9pnVPFYlcSz5n1XL7J1/rgWxrc+4tdjQUhg/yQEAskOGyBJekO3uPi28vzEAbBCMAWACBNmnLUAj1HEQZEpFQZzDjyfPGj5eu1HWGOVKJ1K4z88STJgNsAeA2AGfJKeYdxYwK+A3ymRdn30CXM92K08CwJ7G2gDeTPk2AIycTmoA0BthmlPAaQTLlYUgsIJEtmDGhwMbBKPeBdELmZ4RpmVO/HTW8xuhppgxl2dDx0q+qYO9fiiciB4zATJy7mwF8rhqKIf8UQyAPXz8xoYRkkQeyqEOLTajBnJXO7sfoNFGAwDbQrm+wpaVb8kH4sWayA4ZnjQAIHt3GgAUBFYDFQR2lHBLIDBOXiZszD+9lAOn2F3EoUtsKiWixxz50jDSFb/zU9b9Q7k6iRQcj62HehoJx7QSIr4xCnX5+JJqpBHCr6/N6G6fs9JYnt4KNZTMOQZfWp2Vd8x7suZlw0Nm8t3xfjSL2VD5tul3Ooh5s6oNAGSKbHf1K2NgjuRNGwBlCwD6ulgHAGMgsITkgmAEhBEIcODI1uGsgS8tz8h7uxX56GJZ/mAwq8Ii357Y/08ueLoDh1PHSGFjHwKHULEt+7papEAhBPxtjUDLYT/CK1uBXMa+vipb0yP53PKsnvVLhhEWhzbaALB5y/id4vBZZNpv936jfOSF7JAhbw2jPmS76wHARg+YhWnmxTSChAUDANsS2AIwAHBBMA6EUe+CMgDEckM91J22n1oq69r/Hw5mdWcxy8Gcx08a9k8tVPR/XjzxsUFZTyC5PI31rGKEzLIrR7vfuzIrf7A8q4kjl6XZEHBVNZI/WZ6VV8/5Gk3EJyCly3X0XOXbU9cJ5VvtV3kY+eQyQmYuAHb9S6Ps18YNAeBljRmCwLEEQ2vgCGgjEGTWIDtxZC/jeTXS5V569u8MyvKx/Ax+eu/3tX3dhcurZ0g9hz/OICIHgMMZbm+E8ohapJszmMXcl+9G+tOlWS3jfJ6pRnLv8qyuKRApJK+PsX9yrN+81w+Vb8vA6SAqryADADJElrT1pHhtHEwyNhsAzFoA0DeHW0gvcgyPBgiYYD2XP4pVOX+2MqM9lfV7TtImJfuTg1l5zZyvq4Hsz4NfTRTpl+WLq1miyI28v6cayyeXsv2IT6+HeorXY+qRHEiyNnKk/R3NQKeP9EZ6/4iXcSpUvhMLmVB+TkZOELIzAMDhPGkAALNk3RoAkLJkN8xusBFCIQimDgtmOMitgJ/o5krGSEw6J3NyRDtePaHcwymh40jOC7Lxm8Ug7sFCEPrF22f5mJM6spBzFnZmtsCiELMJntFTPDX2MDnWTzX3xtPfivKRT/6JzAwATspXx5qXR8/m+YNTQWAA4AhJQbChb5AJ3ziDmkqeE6t7Zu5P7j1TwCU/f6FEHjdgPr+aTxN5huvcy3eukWyJp6/ZRiaIlCvf7f2ulZpQvjXPnwYAWzYqLyzAyf7yaDxuXoFuAECjCkEwJU7gThOLgZD1xlF4OBsasoDRKFSczdlHQSQUiVJHGTzZs3bqthvWNQGeaYofU37O/1DxzjQYGlN+TshIyR+9Pv6kBABDAMyXvCyBdNgwGwSWFRgOBwUgcGcJQxA4sQN7ZXHkkLlj9bTfzW9Fv4+uuwp3lT5UvuHdKN+d6m2ifGSG7JAhsjypAcD9hSDIyQbB2AzBEqAR5pigc2C4CrEBUQyKjWjjsX1C8Y6FcocxM7yN9focBGPKt+Rj9vo/oABAhusYCBz024IZgsASnivYCSDYluGoabqSXSqq1+VNFe/w77ZvQvm5bJCR2ef3gAIANAYC1znMhwVbUEMhusNCERCcIWJ7gLCowAcx5PIyVLzD+9DX2Uj5uWzsTZ4POAAYmgoC4xfY46QDgjEwFM0cXFBsoMDhPe5vG1xz6ytUfE7DNpjx3lK+3fYi5UMPWAAMLYFDtiVwZwmQK+CiqaNLrgKPhdwyx5RewNcYgO12HYXyoQcsAAzR8A2BkJNrQouGB0OukrZNtiPqAtDw4PBmeHXbMdZOxvt8C3iR8qEHPABMOUMQ2LOEopnCRiBwwKDKsoMwRdZiC9eHjlwB2IbKt/kyyi8a66320ebNFPegAABkhgR6hC2kCWtg+wjO8DAERIGCNgLIpgoueHait+fk8jmt108z+S6d1ABgAYOkjK0AwC5zCIRpw4IVSCoCgUtTlbsVABSU5yp9TPEWfy7/ZrjbyOS7hOyQoVkMOmkAQGiVfHaOQKMRx0IzeSiUBZEhsUCSr5MreQ7lv5NJo+RZn+b70ZB5znp+WHdB/YY/Q/Bvk9vGrRAyJC8Qme5KAPAKcxsArMiRYJl6qe6q5eTs62qhXH8UxOvibnCIsiD7uyFOEz8hVJ/8zeXF5tMm2uS2cyNCZrxQk7ISL1WZIls7J3DHXx8/x967JJbXAwAOiuyX1VyxvNqqJMo478AjD49MmqMljlHjdK/NiDStzYgz+e3vhqZd5zQvt4wicnlxiTa47doKITO2pCHDdiV7DT2yNUfFInNkjw52BACMYy0/ldPiRF6ZA4C0LN6CyQYGTr8ke4Y9fO5BjEdL7LtjL94eh9xz/fbym02bXXfv2ejalOtjZw3mfJmzh912HC0hO2SILJEpskXGyJpzB5E9OtiqTzFJ2wAAxDSJhmOm/o7Xoq6X5J5+WZ7bDJRZTsEmK/d4EeXxqtkiupnPukP570OqO7TF68M68nLNp8sDdH+0GVkiU2SLjJE1wwpAQweuXrZO2wQA3i5HlJCWrcNAfgYuKdTk3J2i40f6er380GlOPEPmyB4duHrZOm0TAIw9DS978wcbMzhMgXff/ePajHxzLXsf3v1Odj18t2kr192yXDqa6/cTIUtkimy/u50dDIHMkf2xj//QNgEAMcdtkUZFcmYcayYt3isvQ2Knzk7QM3Li5M/jQaY8t54TRcgSmSJbZIyskTmyd/VxdHQcAGCieHUvOzKGc3pxjjhkYX8cy+m7hA4cJbnP7xQhQ2SJTJEtMkbWW40mbkzHAQCGYAZEEhmreRkgMFGnaPuELJEpskXG21e8oeMIgFN0MtIpADzIaYcAYE615PPYTrg8RceHdgAALKiE+TGo/M/K3zQQsABUqiS6kOJem0Ys2rAwc6zjJHXy/FiZ+cKP+Z/v03g+uegEAwChsSZ++VxTZr1ELmw1ZDGpqdDNPSjc0CCpyeFGQ1bT7J4iMKAMc/9MJZFD9bqc12xMKIj/AYfLkymXzxkvq7ObVJU/U26fF1NXa1IqZ/fVQq5PAsWUBWB09a+S6D38b76be/Q+893LyjXgdcu9/+gEA4DGnlGvy5FmQ9Iwlas7zQmlnFary+FGXYGxt1qTG7otWUprGvA4PweMERDPtqOqnNmoq+JZq+eeC1qNMVChfCxNK6qOAYPnKQ/ALMRVqYdV5akbV9VKndNsyN5qXU6r1eSmbkvWqzVpRFW5bdCWK+aaCgTDPzzxHIAlJ2A5zcqlzjSoylmNhvJKW85o1JWo7+wG5df1d8qbi6rSiUfl3r90AgGgPdBP5ZpOU83z+c2GnF6rKyjMdazDE/pteWK/LdcutFSgj+u1FDDQpe2GXLfQVEWbXoUgb11sKz2kXpdzGnV56mJbOlHWSynbAAWF2r2Lnnd1pyWPmG/KVfNN8fT/pvTiqtaHhXpUp6nK43d4B5Q39bK6AKVpF7zf0m8p74Dwqk5TrpxvysXthjxsrilP6rf1N56/sduScxsNeXSnqSChXEALXdZuyEpu8VwZHn86gQCYqaSq8EvaDQXAoxcyINgOIYq9vtuSR843hwIHANcvtFQZ9LprF5raw7gfABxq1OUxCy39HUVet9BSMGBpSKgw9XO/a1ox0w+fb2rvQ0mNMFXloDSUCAgABp/UwycWg+sXtRpSzS2AsTBP6MFHS3s/wxyftPeydlOe0G/JgVpdDtTrcnO/LbPlRM5tZkrnGawB7cXiuXzef3QCAQCiz2s1pBlVZa1a0x5ker8hANFPatoDMcm9pKpmFzOMecTU87s9BFAeSuE5zOcevb+mY/lmZhTFUZ4xvd2kplYCJWF9UMYtvbZeox4+ASn3cx9WxR4CuAeLxOd8Xi6ftOtgvS69pKagOLvR0HJQOoC7udfWsqjvrMakXO4/OoEAgIy5RCDTUO6mgRknyThMrmnkd5NypQ7hlPumkTpfVnqX1ldOVIkoGSDgHJrrxpk0Tpxdlnne3GvKNdYqczRH3/EPAAPAAhz4Alvl+/hQBoC/nbxwiqYB7niSXYcBj3vP/UvJ10uel3xt8sIpejCQ5yV/AwC+4PvViYun6IFOVQBwLwD44CkAPBhJAfDBUqWSPPcUAB6MVJVKJb2rVCrVG56XfuUUCB5MRO9Pv4LuS/x5XvLEUwB4MJGa/yeq8s1fpRK/OgPBKSA8cMnoN371mPLNn+fFt3le+qXRjafAcPLTSJfo1vPiW129O3/1puelz/S85H2+n36GuSIRo1N08hG687zkj9Cl56V3oFtX2/8fqW0PPKcEyoEAAAAASUVORK5CYII=";
+
+document.getElementById("logoImg").src = LOGO;
+document.getElementById("studioLogo").src = LOGO;
+
+/* ---------- словари ---------- */
+const WORDS_RU = ("и в не на я что то он с к а но они мы у же как ты по за так его она весь мой этот из вы бы от их все отдала оттого оттуда отнесём когда перед после между только еще уже можно нужно лучше хуже быстро медленно тихо громко красивый умный сильный светлый тёмный").split(" ").filter(Boolean);
+const WORDS_EN = ("the be of and a to in he have it that for they I with as not on she at by this we you do but from or which one would all will there say who make when can more if no man out other so what time up go about than into could state only new year some take come these know see use get like then first any work now may such give over think most even find day also after way many must look before great back through long where much should well people down own just because good each those feel seem how high too place little world very still nation hand old life tell write become here show house both between need mean call develop under last right move thing general school never same another begin while number part turn real leave might want point form off child few small since against ask late home interest large person end open public follow during present without again hold govern around possible head consider word program problem however lead system set order eye plan run keep face fact group play stand increase early course change help line city put close case force meet once water upon war build hear example light hear music heat mother every captain camp colour catch clear").split(" ").filter(Boolean);
+
+const PUNCT_RU = [",", ".", "!", "?", ";", ":", "\u2014", "(", ")"];
+const PUNCT_EN = [",", ".", "!", "?", ";", ":", "\u2014", "(", ")"];
+const NUMS = ["0","1","2","3","4","5","6","7","8","9"];
+
+const QUOTES = [
+  ["ru","Медленно и точно — залог быстрой и точной печати. Сначала точность, потом скорость."],
+  ["ru","Навык слепой печати — это не талант, а результат дисциплины и терпения."],
+  ["ru","Deus ex machina.",""] // placeholder token, replaced by " "
+];
+const QUOTES_REAL = [
+  {lang:"ru", text:"Чтобы печатать быстро, научись не смотреть на клавиатуру, а смотреть вперёд — на следующий знак."},
+  {lang:"ru", text:"Скорость приходит через ровный темп. Не рвись вперёд — дыши и держи ритм."},
+  {lang:"en", text:"Practice does not make perfect. Perfect practice makes perfect."},
+  {lang:"en", text:"The best way to type fast is to stop making mistakes first."},
+  {lang:"en", text:"Slow is smooth, and smooth is fast."}
+];
+
+/* ---------- состояние ---------- */
+const state = {
+  mode:"words", len:10, lang:"ru", punct:false, nums:false,
+  running:false, finished:false,
+  startTime:0, elapsed:0, timerId:null,
+  words:[], expected:"" /* flat expected string */,
+  charEls:[], charIdx:0,
+  typed:"", errors:0, correct:0, keystrokes:0,
+  wpmSamples:[], lastMarks:[],
+  sound:false, blur:false, showKb:false,
+  soundOff:false,
+};
+
+/* ---------- localStorage (обёрнуто в try) ---------- */
+let store;
+try { store = JSON.parse(localStorage.getItem("0xcat-typing-history")||"null") || []; }
+catch(e){ store = []; }
+function saveStore(){ if(store.length>80) store = store.slice(0,80); try{ localStorage.setItem("0xcat-typing-history", JSON.stringify(store)); }catch(e){} }
+
+/* ---------- аудио ---------- */
+let actx=null, soundOk=false;
+function ensureAudio(){
+  try{ if(!actx){ actx = new (window.AudioContext||window.webkitAudioContext)(); } if(actx.state==="suspended") actx.resume(); soundOk=true; }catch(e){ soundOk=false; }
+}
+function tickOk(){ if(!state.soundOff && state.sound){ ensureAudio(); if(!soundOk) return; try{ const o=actx.createOscillator(),g=actx.createGain(); o.type="sine"; o.frequency.value=880; g.gain.setValueAtTime(0.06,actx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+0.08); o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+0.09);}catch(e){} } }
+function tickErr(){ if(!state.soundOff && state.sound){ ensureAudio(); if(!soundOk) return; try{ const o=actx.createOscillator(),g=actx.createGain(); o.type="square"; o.frequency.value=180; g.gain.setValueAtTime(0.05,actx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+0.12); o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+0.13);}catch(e){} } }
+
+/* ---------- генерация текста ---------- */
+function pickWord(pool){ return pool[Math.floor(Math.random()*pool.length)]; }
+
+function buildExpected(){
+  const lang = state.lang;
+  const pool = lang==="ru"?WORDS_RU:WORDS_EN;
+  let n;
+  if(state.mode==="words") n = +state.len;
+  else if(state.mode==="quote") n = 0;
+  else n = 50; // time mode word count approx
+
+  if(state.mode==="quote"){
+    const q = QUOTES_REAL[Math.floor(Math.random()*QUOTES_REAL.length)];
+    return { text:q.text, lang:q.lang };
+  }
+
+  const usePunct = state.punct, useNums = state.nums;
+  const words=[];
+  const pl = pool.length;
+  for(let i=0;i<n;i++){
+    let w = pool[Math.floor(Math.random()*pl)];
+    // glue punctuation sometimes
+    if(usePunct && w.length>2 && Math.random()<0.18){
+      const p = (lang==="ru"?PUNCT_RU:PUNCT_EN)[Math.floor(Math.random()*(lang==="ru"?PUNCT_RU.length:PUNCT_EN.length))];
+      w = w + p;
+    }
+    if(useNums && Math.random()<0.12){
+      const cnt=1+Math.floor(Math.random()*2);
+      let d=""; for(let k=0;k<cnt;k++) d+=NUMS[Math.floor(Math.random()*NUMS.length)];
+      // insert digit after first letter
+      w = w.slice(0,1)+d+w.slice(1);
+    }
+    words.push(w);
+  }
+  const text = words.join(" ");
+  return { text, lang };
+}
+
+/* ---------- вопрос: время или слова ---------- */
+function computeLen(){
+  if(state.mode==="time"){
+    return state.len; // seconds (10..120 handled via len buttons? we map len buttons)
+  }
+  return +state.len;
+}
+
+/* ---------- рендер ---------- */
+function render(){
+  const area = document.getElementById("words");
+  area.innerHTML = "";
+  state.charEls = [];
+
+  const {text, lang} = buildExpected();
+  state.expected = text;
+  state.builtLang = lang;
+
+  // настройки кнопок времени
+  if(state.mode==="time"){
+    setLenOptions([15,30,60,120], [30]);
+  } else if(state.mode==="words"){
+    setLenOptions([10,25,50,100], state.len);
+  } else {
+    setLenOptions([], 0);
+  }
+
+  if(state.mode==="quote"){
+    const q = QUOTES_REAL[Math.floor(Math.random()*QUOTES_REAL.length)];
+    state.expected = q.text;
+    state.builtLang = q.lang;
+  }
+
+  const tokens = state.expected.split(" ");
+  const fragment = document.createDocumentFragment();
+  tokens.forEach((tok, ti)=>{
+    const w = document.createElement("span");
+    w.className="w";
+    for(const ch of tok){
+      const c = document.createElement("span");
+      c.className="c";
+      c.textContent = ch;
+      w.appendChild(c);
+      state.charEls.push(c);
+    }
+    const sp = document.createElement("span");
+    sp.className="c sp";
+    sp.textContent=" ";
+    w.appendChild(sp);
+    state.charEls.push(sp);
+    fragment.appendChild(w);
+  });
+  // убрать лишний пробел в конце
+  const lastWords = area.querySelectorAll(".w:last-child .sp");
+  state.charEls[state.charEls.length-1].style.display="none";
+  state.charEls.pop();
+  area.appendChild(fragment);
+
+  state.charIdx=0;
+  state.typed=""; state.errors=0; state.correct=0; state.keystrokes=0;
+  state.wpmSamples=[]; state.lastMarks=[];
+  area.classList.remove("blur"); if(state.blur) area.classList.add("blur");
+
+  updateLive();
+  resetTimer();
+  document.getElementById("resultPanel").hidden = true;
+  document.getElementById("etym").textContent = state.mode==="quote"? "Цитата · "+(state.builtLang==="ru"?"русский":"english") : describeConfig();
+}
+
+function describeConfig(){
+  const mode = state.mode==="time"? "по времени · "+state.len+"с": state.mode==="words"? state.len+" слов": "цитата";
+  const extras = [];
+  if(state.punct) extras.push("пунктуация");
+  if(state.nums) extras.push("цифры");
+  return "Режим: "+mode+" · "+state.lang.toUpperCase()+(extras.length?", "+extras.join(", "):"");
+}
+
+function setLenOptions(vals, active){
+  const grp = document.getElementById("lenGroup");
+  grp.innerHTML="";
+  if(vals.length===0) return;
+  vals.forEach(v=>{
+    const b=document.createElement("button"); b.className="opt"+(v===active?" on":""); b.type="button";
+    b.setAttribute("data-opt","len"); b.setAttribute("data-val",String(v)); b.textContent=v;
+    b.addEventListener("click", ()=>chooseLen(v));
+    grp.appendChild(b);
+  });
+}
+
+/* ---------- таймер ---------- */
+function resetTimer(){
+  if(state.timerId){ clearInterval(state.timerId); state.timerId=null; }
+  state.running=false; state.finished=false;
+  state.startTime=0; state.elapsed=0;
+  const fill=document.getElementById("timerFill");
+  if(state.mode==="time"){ fill.style.width="100%"; }
+  else { fill.style.width="100%"; }
+}
+
+function startTiming(){
+  if(state.running) return;
+  state.running=true;
+  state.startTime=performance.now();
+  document.getElementById("lwpm").textContent = "0";
+  if(state.mode==="time"){
+    state.timerId=setInterval(tickTimer,100);
+  } else {
+    state.timerId=setInterval(updateLive,200);
+  }
+}
+
+function tickTimer(){
+  const mode=state.len;
+  const totalMs = +state.len*1000;
+  const el = performance.now()-state.startTime;
+  state.elapsed = el/1000;
+  if(el>=totalMs){
+    finish();
+    return;
+  }
+  const fill=document.getElementById("timerFill");
+  fill.style.width = (100*(1-el/totalMs))+"%";
+  updateLive();
+}
+
+/* ---------- live ---------- */
+function computeLive(){
+  const elapsed = state.mode==="time" ? state.elapsed : (performance.now()-state.startTime)/1000;
+  const minutes = Math.max(elapsed/60, 1/6000);
+  // считается по корректным клавишам (net), как monkeytype: wpm = chars/5 / min
+  const rawWpm = (state.keystrokes/5)/minutes;
+  const netWpm = Math.max(0, (state.correct/5)/minutes);
+  const charsTotal = state.expected.length;
+  const accuracy = state.keystrokes>0 ? Math.max(0,100*(state.keystrokes-state.errors)/state.keystrokes) : 100;
+  return {elapsed, minutes, rawWpm, netWpm, accuracy};
+}
+
+function updateLive(){
+  const minutes = Math.max(((performance.now()-state.startTime)/1000||0)/60, 1/6000);
+  const rawWpm = (state.keystrokes/5)/minutes;
+  const netWpm = Math.max(0,(state.correct/5)/minutes);
+  document.getElementById("lwpm").innerHTML = Math.round(netWpm)+"<small></small>";
+  const acc = state.keystrokes>0? Math.max(0,100*(state.keystrokes-state.errors)/state.keystrokes):100;
+  document.getElementById("lacc").textContent = Math.round(acc)+"%";
+  document.getElementById("lchars").textContent = state.charIdx+"/"+state.expected.length;
+  const el = state.running? ((performance.now()-state.startTime)/1000):0;
+  document.getElementById("ltime").textContent = Math.floor(el)+"с";
+}
+
+function recount(){
+  let correct=0, errors=0;
+  for(let i=0;i<state.typed.length;i++){
+    if(i<state.expected.length && state.typed[i]===state.expected[i]) correct++;
+    else errors++;
+  }
+  state.correct=correct;
+  state.errors=errors;
+  state.charIdx=state.typed.length;
+}
+
+/* ---------- ввод ---------- */
+function handleInput(e){
+  const val = e.target.value;
+  if(!state.running && !state.finished && val.length>state.typed.length){
+    startTiming();
+  }
+  if(state.finished){
+    e.target.value="";
+    return;
+  }
+  const prevLen = state.typed.length;
+  if(val===state.typed && val.length===prevLen){ return; }
+  state.typed = val;
+  state.keystrokes = Math.max(state.keystrokes, val.length);
+  // звук по напечатанным символам
+  const added = val.length>prevLen ? val.slice(prevLen) : "";
+  for(let j=0;j<added.length;j++){
+    const idx = prevLen+j;
+    const want = idx<state.expected.length ? state.expected[idx] : null;
+    if(want!==null && added[j]===want) tickOk(); else tickErr();
+  }
+  recount();
+  applyStyles();
+  updateLive();
+  if(state.typed.length>=state.expected.length && !state.finished && state.mode!=="time"){
+    finish();
+  }
+}
+
+function applyStyles(){
+  const expected = state.expected;
+  const typed = state.typed;
+  for(let i=0;i<state.charEls.length;i++){ state.charEls[i].className="c"; }
+  for(let i=0;i<state.charEls.length;i++){
+    const el = state.charEls[i];
+    const expectedChar = expected[i]!==undefined?expected[i]:" ";
+    if(i < typed.length){
+      const got = typed[i];
+      if(got===expectedChar) el.classList.add("correct");
+      else el.classList.add("error");
+    }
+  }
+  const caretIdx = typed.length;
+  if(caretIdx < state.charEls.length) state.charEls[caretIdx].classList.add("caret");
+}
+
+/* ---------- финиш ---------- */
+function finish(){
+  if(state.finished) return;
+  state.finished=true; state.running=false;
+  if(state.timerId){ clearInterval(state.timerId); state.timerId=null; }
+  const el = state.mode==="time"? state.len : (performance.now()-state.startTime)/1000;
+  const minutes = Math.max(el/60,0.0001);
+  const rawWpm = (state.keystrokes/5)/minutes;
+  const netWpm = Math.max(0,(state.correct/5)/minutes);
+  const accuracy = state.keystrokes>0? Math.max(0,100*(state.keystrokes-state.errors)/state.keystrokes):100;
+
+  // stability = среднее отклонение wpm между превью (10с интервалы)
+  let consistency = 100;
+  // simple: сравнение net vs raw
+  consistency = rawWpm>0? Math.max(0,100*(netWpm/rawWpm)):100;
+
+  document.getElementById("rwpm").innerHTML = Math.round(netWpm)+"<small></small>";
+  document.getElementById("racc").textContent = Math.round(accuracy)+"%";
+  document.getElementById("rraw").textContent = Math.round(rawWpm)+" wpm";
+  document.getElementById("rchars").innerHTML = state.keystrokes+"<small>/"+state.expected.length+"</small>";
+  document.getElementById("rcons").textContent = Math.round(consistency)+"%";
+
+  document.getElementById("bestQuote").textContent = state.mode==="quote"?"":"Готово — вот твои показатели.";
+
+  // аккуратность надписи
+  const r = {wpm:Math.round(netWpm), acc:Math.round(accuracy), mode:state.mode, len:state.len, lang:state.lang, punct:state.punct, nums:state.nums, chars:state.keystrokes, time:el};
+  store.unshift({...r, ts:Date.now()});
+  saveStore();
+
+  const bestTag=document.getElementById("bestTag");
+  bestTag.textContent = isBest(r) ? "Рекорд в этом режиме! 🎉" : "Сохранено в историю.";
+
+  document.getElementById("resultPanel").hidden=false;
+  document.getElementById("hiddenInput").value="";
+  renderHistory();
+}
+
+function isBest(r){
+  let bestAcc=0,bestWpm=0;
+  for(const h of store){ if(h.mode===r.mode && h.len===r.len && h.lang===r.lang && h.punct===r.punct && h.nums===r.nums){ bestWpm=Math.max(bestWpm,h.wpm); bestAcc=Math.max(bestAcc,h.acc);} }
+  return r.wpm>=bestWpm && r.wpm>0 && r.wpm===bestWpm && (bestAcc>0);
+}
+
+function renderHistory(){
+  const list=document.getElementById("prevList");
+  if(store.length===0){ list.innerHTML='<div class="empty">Пока пусто. Пройди первый тест — результат появится здесь.</div>'; return; }
+  list.innerHTML="";
+  const recent = store.slice(0,20);
+  recent.forEach(h=>{
+    const d=new Date(h.ts);
+    const when = d.toLocaleDateString("ru-RU")+" "+d.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"});
+    const div=document.createElement("div"); div.className="prev";
+    div.innerHTML =
+      '<span class="when">'+when+'</span>'+
+      '<span class="mode">'+ (h.mode==="time"?h.len+"с": h.mode==="words"?h.len+" слов":"цитата")+ '</span>'+
+      '<span class="val">'+h.wpm+' wpm</span>'+
+      '<span class="acc">'+h.acc+'%</span>'+
+      '<span class="bar"><i style="width:'+Math.min(100,h.wpm)+'%"></i></span>';
+    list.appendChild(div);
+  });
+}
+
+/* ---------- события ---------- */
+function restart(){
+  document.getElementById("hiddenInput").focus();
+  render();
+}
+function newTest(){ render(); document.getElementById("hiddenInput").focus(); }
+
+// focus при клике на слова
+document.getElementById("words").addEventListener("click", ()=>document.getElementById("hiddenInput").focus());
+document.getElementById("testArea").addEventListener("click", e=>{
+  if(!e.target.closest("button")) document.getElementById("hiddenInput").focus();
+});
+
+document.getElementById("hiddenInput").addEventListener("input", handleInput);
+document.getElementById("hiddenInput").addEventListener("keydown", e=>{
+  if(e.key==="Tab"){ e.preventDefault(); restart(); }
+  if(e.key==="Escape"){ if(!state.finished){ render(); } }
+  highlightKey(e);
+});
+document.addEventListener("keydown", e=>{
+  const inInput = e.target.tagName==="TEXTAREA"||e.target.tagName==="INPUT";
+  const inRace = e.target && (e.target.id==="raceInput");
+  const inLesson = e.target && (e.target.id==="lessonInput");
+  if(inInput && (inRace||inLesson)){
+    return; // гонка/уроки сами управляют вводом
+  }
+  if(inInput){
+    if(e.key==="Tab"){ e.preventDefault(); restart(); }
+    return;
+  }
+  if(e.key==="Tab"){ e.preventDefault(); restart(); }
+  highlightKey(e);
+});
+document.addEventListener("keyup", ()=>clearKeyHighlight());
+
+// кастомные клавиши на клавиатуре (клик)
+document.querySelectorAll(".kb-key").forEach(k=>{
+  k.addEventListener("click", ()=>{
+    const t=k.textContent;
+    const area=document.getElementById("hiddenInput");
+    if(t==="space"||t==="Space"||k.classList.contains("wide")&&t==="Space"){ 
+      // фокус на поле и ввод пробела
+      area.focus();
+      const s=area.selectionStart;
+      area.setRangeText(" ", s, s, "end"); 
+      area.dispatchEvent(new Event("input",{bubbles:true}));
+    } else if(k.classList.contains("wide")) { /* ignore */ }
+    else{
+      area.focus();
+      const s=area.selectionStart;
+      area.setRangeText(t, s, s, "end");
+      area.dispatchEvent(new Event("input",{bubbles:true}));
+    }
+  });
+});
+
+function highlightKey(e){
+  const k = e.key.toLowerCase();
+  document.querySelectorAll(".kb-key").forEach(el=>{
+    el.classList.remove("press","hint");
+  });
+  document.querySelectorAll(".kb-key").forEach(el=>{
+    if(el.textContent.toLowerCase()===k) el.classList.add("press");
+  });
+  // подсветка нужной клавиши
+  if(state.expected && state.charIdx < state.expected.length){
+    const need = state.expected[state.charIdx].toLowerCase();
+    document.querySelectorAll(".kb-key").forEach(el=>{
+      if(el.textContent.toLowerCase()===need) el.classList.add("hint");
+    });
+  }
+}
+function clearKeyHighlight(){
+  document.querySelectorAll(".kb-key").forEach(el=>el.classList.remove("press"));
+}
+
+/* ---------- опции ---------- */
+document.querySelectorAll("#configSection").forEach(()=>{});
+function bindOpts(){
+  document.querySelectorAll(".opt[data-opt='mode']").forEach(b=>{
+    b.addEventListener("click", ()=>{ choose("mode", b.dataset.val); refreshOpts(); });
+  });
+  document.querySelectorAll(".opt[data-opt='lang']").forEach(b=>{
+    b.addEventListener("click", ()=>{ choose("lang", b.dataset.val); refreshOpts(); });
+  });
+  document.querySelectorAll(".opt[data-opt='punct']").forEach(b=>{
+    b.addEventListener("click", ()=>{ toggle("punct"); refreshOpts(); });
+  });
+  document.querySelectorAll(".opt[data-opt='nums']").forEach(b=>{
+    b.addEventListener("click", ()=>{ toggle("nums"); refreshOpts(); });
+  });
+}
+function choose(key,val){
+  if(key==="mode"){
+    state.mode = (val==="time"||val==="words"||val==="quote")?val:state.mode;
+  } else if(key==="lang"){
+    state.lang = val==="ru"||val==="en"?val:state.lang;
+  }
+  render(); refreshOpts();
+}
+function toggle(key){
+  state[key]=!state[key];
+  render(); refreshOpts();
+}
+function chooseLen(v){
+  state.len = +v;
+  render(); refreshOpts();
+}
+function refreshOpts(){
+  document.querySelectorAll(".opt[data-opt='mode']").forEach(b=>b.classList.toggle("on", b.dataset.val===state.mode));
+  document.querySelectorAll(".opt[data-opt='lang']").forEach(b=>b.classList.toggle("on", b.dataset.val===state.lang));
+  document.querySelectorAll(".opt[data-opt='punct']").forEach(b=>b.classList.toggle("on", state.punct));
+  document.querySelectorAll(".opt[data-opt='nums']").forEach(b=>b.classList.toggle("on", state.nums));
+  // len kнопки уже перерисованы в render()
+}
+
+/* ---------- режим «Гонка» ---------- */
+const raceState = {
+  room:null, isHost:false, code:"", players:[],
+  progress:{},          // playerId -> {typed, progress}
+  myPos:"", myId:null,
+  running:false, startLeft:0, raceTimer:null,
+  raceInputEl:null, raceChars:[], raceTyped:"", racePos:0,
+  raceErrors:0, raceKeystrokes:0, raceStartTs:0,
+  text:"", duration:60
+};
+const RACE_COLORS = ["#ff4a2a","#4fd67f","#5aa2ff","#ffd75a","#c77bff","#ff7ad9","#3ee6c8","#ff9f45","#7ee08a","#8ab4f8","#f28b82","#a8c7fa","#ffd166","#06d6a0","#ef476f","#118ab2"];
+/* внешний вид скейтбордиста */
+const RIDER_APPEAR = [
+  {id:"neon",  name:"Неон",     suit:"#ff4a2a", skin:"#e8b48a", hair:"#120f14"},
+  {id:"cyber", name:"Кибер",    suit:"#3ee6c8", skin:"#cfe9ff", hair:"#0a2a3a"},
+  {id:"violet",name:"Фиолет",   suit:"#a75bff", skin:"#d7a1ff", hair:"#24163a"},
+  {id:"amber", name:"Янтарь",   suit:"#ffc24a", skin:"#ffd9a8", hair:"#3a2608"},
+  {id:"goth",  name:"Готика",   suit:"#5b5b6e", skin:"#e6e0f0", hair:"#0c0c12"},
+  {id:"rose",  name:"Роза",     suit:"#ff5aa2", skin:"#ffd9e6", hair:"#3a0a22"}
+];
+const RIDER_RES = {suit:"#ff4a2a", skin:"#e8b48a", hair:"#2a2a34"}; // fallback
+/* скейты */
+const BOARDS = [
+  {id:"classic", name:"Классика", color:"#9b6bf0", wheel:"#2a2a34", lev:false},
+  {id:"red",     name:"Алый",    color:"#e03c3c", wheel:"#2a2a1c", lev:false},
+  {id:"teal",    name:"Бирюза",  color:"#12b5b0", wheel:"#0a2a28", lev:false},
+  {id:"sun",     name:"Солнце",  color:"#ffb020", wheel:"#3a2608", lev:false},
+  {id:"lev",     name:"Магнитоподвес ⚡", color:"linear-gradient(90deg,#5ae6ff,#7a7aff,#ff5ae6)", wheel:"#123a4a", lev:true},
+  {id:"lev2",    name:"Магнит-неон", color:"linear-gradient(90deg,#22ff88,#00d4ff,#7a2bff)", wheel:"#063a1a", lev:true},
+  {id:"lev3",    name:"Магнит-пурпур", color:"linear-gradient(90deg,#ff5ae6,#ff9a3d,#ff2b6b)", wheel:"#3a062a", lev:true}
+];
+/* порог разблокировки магнитоподвеса: символов в минуту */
+const LEV_UNLOCK_CPS = 350;
+
+let appareStore={}; try{ appareStore=JSON.parse(localStorage.getItem("0xcat-typing-appearance")||"{}")||{}; }catch(e){ appareStore={}; }
+function saveAppare(){ try{ localStorage.setItem("0xcat-typing-appearance", JSON.stringify(appareStore)); }catch(e){} }
+function bestCps(){ return Math.max(0, appareStore.bestCps||0); }
+function cpsUnlocked(){ return bestCps()>=LEV_UNLOCK_CPS; }
+function currentAppearance(){
+  const rid = appareStore.rider||"neon";
+  const bid = appareStore.board||"classic";
+  const rider = RIDER_APPEAR.find(r=>r.id===rid)||RIDER_APPEAR[0];
+  const board = BOARDS.find(b=>b.id===bid)||BOARDS[0];
+  return {rider, board};
+}
+function currentAppearanceVars(){
+  const a=currentAppearance();
+  return {suit:a.rider.suit, skin:a.rider.skin, hair:a.rider.hair, board:a.board.color, wheel:a.board.wheel, lev:a.board.lev};
+}
+
+function raceLog(msg){
+  const st=document.getElementById("raceStatus");
+  if(st){ st.textContent=msg; st.classList.add("show"); }
+}
+
+function renderAppearance(){
+  const riderBox=document.getElementById("riderOpts");
+  const boardBox=document.getElementById("boardOpts");
+  const cur=currentAppearance();
+  const unlocked=cpsUnlocked();
+  riderBox.innerHTML = RIDER_APPEAR.map(r=>
+    '<button type="button" class="aopt'+(r.id===cur.rider.id?" on":"")+'" data-rider="'+r.id+'" title="'+r.name+'" aria-label="'+r.name+'"><span class="swatch" style="background:'+r.suit+'"></span></button>'
+  ).join("");
+  boardBox.innerHTML = BOARDS.map(b=>{
+    const lock = b.lev && !unlocked;
+    return '<button type="button" class="aopt'+(b.id===cur.board.id?" on":"")+(lock?" locked":"")+'" data-board="'+b.id+'" title="'+b.name+(lock?" 🔒":"")+'" aria-label="'+b.name+'"'+(lock?' disabled':'')+'><span class="mini-board" style="background:'+(b.lev?"linear-gradient(90deg,#5ae6ff,#7a7aff,#ff5ae6)":b.color)+'"></span></button>';
+  }).join("");
+  document.getElementById("appearUnlock").textContent = unlocked
+    ? "Магнитоподвес разблокирован — выбери левитирующий скейт!"
+    : "Магнитоподвес разблокируется, когда разовьёшь скорость > "+LEV_UNLOCK_CPS+" симв/мин в гонке (рекорд: "+bestCps()+" симв/мин).";
+  riderBox.querySelectorAll("[data-rider]").forEach(b=>b.addEventListener("click", ()=>{
+    appareStore.rider=b.dataset.rider; saveAppare(); renderAppearance(); updateMyRacerPreview();
+  }));
+  boardBox.querySelectorAll("[data-board]").forEach(b=>b.addEventListener("click", ()=>{
+    appareStore.board=b.dataset.board; saveAppare(); renderAppearance(); updateMyRacerPreview();
+  }));
+}
+
+function updateMyRacerPreview(){
+  // обновить внешний вид "меня" в текущей гонке, если она идёт
+  const my=raceState.players.find(p=>p.id===raceState.myId);
+  if(my){ Object.assign(my, raceMyLook()); }
+  const el=document.getElementById("racer-"+raceState.myId);
+  if(el){ paintRacerDom(el, my); }
+}
+function raceMyLook(){
+  const a=currentAppearanceVars();
+  return {appear:a, color:a.suit, lev: raceState.myLev||a.lev, name:"Ты"};
+}
+function paintRacerDom(el, p){
+  if(!el) return;
+  const app = p.appear || currentAppearanceVars();
+  const rname=el.querySelector(".rname"), rplace=el.querySelector(".rplace");
+  el.className = "racer"+(p.id===raceState.myId?" me":"")+(p.lev?" lev":"");
+  el.id = "racer-"+p.id;
+  el.innerHTML = buildRiderSVG(app, p.lev)
+    + (rname? '<span class="rname">'+rname.textContent+'</span>' : '')
+    + (rplace? '<span class="rplace">'+(rplace.textContent||'')+'</span>' : '');
+}
+
+function raceHasPlaygama(){
+  return typeof window!=="undefined" && window.bridge && window.bridge.multiplayer && window.bridge.multiplayer.isSupported;
+}
+
+function raceNotify(msg){
+  if(raceHasPlaygama() && window.bridge && window.bridge.social && window.bridge.social.showInvite){
+    try{ window.bridge.social.showInvite({textFrom:"Присоединяйся к гонке на скорость печати!", textTo:msg}); }catch(e){}
+  }
+}
+
+/* Локальный (офлайн) симулятор комнаты с ботами — позволяет проверить механику без SDK */
+function createLocalRoom(maxPlayers, duration){
+  const code = ("0XCAT"+Math.floor(1000+Math.random()*8999)).slice(0,8).toUpperCase();
+  raceState.room = {id:code, hostId:"me", duration};
+  raceState.isHost = true;
+  raceState.code = code;
+  raceState.myId = "me";
+  raceState.duration = Number(duration)||60;
+  raceState.myLev = false; // по умолчанию не левитирует; обновится, если выбран разблокированный скейт
+  const myVars = currentAppearanceVars();
+  raceState.myLev = !!myVars.lev;
+  raceState.players = [{id:"me", name:"Ты", host:true, color:myVars.suit, appear:myVars, lev:myVars.lev}];
+  for(let i=1;i<Math.max(2,Number(maxPlayers));i++){
+    const bi=(i-1)%RIDER_APPEAR.length;
+    const r=RIDER_APPEAR[bi];
+    const b=BOARDS[i%2]; // боты на обычных скейтах
+    raceState.players.push({id:"bot"+i, name:"Бот "+(i), host:false, color:RACE_COLORS[i%RACE_COLORS.length], appear:{suit:r.suit, skin:r.skin, hair:r.hair, board:b.color, wheel:b.wheel}, lev:false});
+  }
+  raceState.progress = {};
+  raceState.players.forEach(p=>raceState.progress[p.id] = {typed:0, progress:0, wpm:0, done:false});
+  // боты печатают с разной скоростью
+  raceState.bots = raceState.players.filter(p=>p.id!==raceState.myId).map(p=>({
+    id:p.id, speed: 40+Math.random()*70, typed:0, current:0, total:0
+  }));
+  raceState.running=false; raceState.startLeft=0;
+  raceShowLobby();
+  return code;
+}
+
+function raceShowLobby(){
+  document.getElementById("raceLobby").style.display="block";
+  document.getElementById("racePlay").style.display="none";
+  renderRacePlayers();
+  const isHost=raceState.isHost;
+  document.getElementById("roomCodeDisplay").style.display="flex";
+  document.getElementById("roomCodeValue").textContent=raceState.code;
+  document.getElementById("hostRaceActions").style.display=isHost?"flex":"none";
+  document.getElementById("colCreate").style.display=isHost?"block":"none";
+  if(!raceState.room){ document.getElementById("roomCodeDisplay").style.display="none"; }
+  raceStopTimer();
+}
+
+function renderRacePlayers(){
+  const list=document.getElementById("racePlayers");
+  if(!raceState.room){ list.innerHTML='<div class="race-status show">Создай комнату или подключись по коду, чтобы начать заезд.</div>'; return; }
+  list.innerHTML = raceState.players.map(p=>
+    '<div class="player-chip"><span class="dot" style="background:'+p.color+'"></span><span class="nm">'+(p.name||p.id)+'</span>'+(p.host?'<span class="host-tag">хост</span>':'')+(p.id===raceState.myId?'<span class="host-tag">(ты)</span>':'')+'</div>'
+  ).join("");
+}
+
+function raceLeaveRoom(){
+  if(raceState.room){ raceStopTimer(); }
+  raceState.room=null; raceState.isHost=false; raceState.code="";
+  raceState.players=[]; raceState.progress={}; raceState.running=false;
+  document.getElementById("racePlay").style.display="none";
+  document.getElementById("raceLobby").style.display="block";
+  document.getElementById("roomCodeDisplay").style.display="none";
+  document.getElementById("hostRaceActions").style.display="none";
+  document.getElementById("colCreate").style.display="block";
+  document.getElementById("raceStatus").classList.remove("show");
+  document.getElementById("racePlayers").innerHTML="";
+}
+
+/* ---- генерация общего текста для заезда ---- */
+function raceText(pool, words){
+  const out=[];
+  for(let i=0;i<words;i++) out.push(pool[Math.floor(Math.random()*pool.length)]);
+  return out.join(" ");
+}
+
+function raceStartRound(durationSec){
+  if(!raceState.room) return;
+  // Собрать общий текст
+  const text = raceText(state.lang==="ru"?WORDS_RU:WORDS_EN, Math.max(30, Math.round(durationSec/1.6)));
+  raceState.text = text;
+  raceState.duration = Number(durationSec)||raceState.duration;
+  raceState.raceTyped=""; raceState.racePos=0; raceState.raceErrors=0; raceState.raceKeystrokes=0;
+  raceState.raceStartTs=0;
+  raceState.startLeft = 3; // отсчёт
+  raceState.running=false; // ввод начинается только после старта
+  raceState.players.forEach(p=>raceState.progress[p.id]={typed:0,progress:0,wpm:0,done:false});
+  raceState.bots = raceState.players.filter(p=>p.id!==raceState.myId).map(p=>({id:p.id,speed:40+Math.random()*70,typed:0,common:text,textLen:text.length}));
+  raceShowPlay();
+  raceWriteStatus("Подготовка — старт через "+raceState.startLeft+"…");
+  // отсчёт и запуск
+  let n=raceState.startLeft;
+  const cd=setInterval(()=>{
+    n--;
+    if(n<=0){ clearInterval(cd); raceGo(); }
+    else raceWriteStatus("Старт через "+n+"…");
+  },1000);
+  raceState.raceCd=cd;
+}
+
+function raceGo(){
+  if(!raceState.room) return;
+  raceState.running=true; // ввод начинается с момента рендера текста
+  raceWriteStatus("Заезд идёт — машина едет от твоей скорости печати!");
+  raceState.raceStartTs=performance.now();
+  raceState.raceInputEl=null;
+  // рендер текста
+  const box=document.getElementById("raceWords");
+  box.innerHTML="";
+  raceState.raceChars=[];
+  const frag=document.createDocumentFragment();
+  for(const ch of raceState.text){
+    const c=document.createElement("span"); c.className="c"; c.textContent=ch; frag.appendChild(c); raceState.raceChars.push(c);
+  }
+  box.appendChild(frag);
+  // таймер
+  raceState.raceTimerMs = raceState.duration*1000;
+  raceState.raceStartedAt=performance.now();
+  raceUpdateTimer();
+  raceState.raceTimer=setInterval(raceUpdateTimer,100);
+  // боты
+  raceState.botLoop=setInterval(raceTickBots,120);
+}
+
+function raceWriteStatus(m){ document.getElementById("raceEtym").textContent=m; }
+
+function raceUpdateTimer(){
+  if(!raceState.running || !raceState.room) return;
+  const el = performance.now()-raceState.raceStartedAt;
+  const left = raceState.raceTimerMs-el;
+  document.getElementById("raceTimer").textContent = Math.max(0,Math.ceil(left/1000));
+  // обновить скорость игрока
+  const mine=raceState.progress[raceState.myId];
+  if(mine){
+    const min=Math.max(el/60000,0.0001);
+    mine.wpm=(raceState.raceKeystrokes/5)/min;
+  }
+  updateRaceStandings();
+  if(left<=0) raceFinish();
+}
+function raceStopTimer(){
+  if(raceState.raceTimer){ clearInterval(raceState.raceTimer); raceState.raceTimer=null; }
+  if(raceState.botLoop){ clearInterval(raceState.botLoop); raceState.botLoop=null; }
+  if(raceState.raceCd){ clearInterval(raceState.raceCd); raceState.raceCd=null; }
+}
+
+function raceTickBots(){
+  raceState.bots.forEach(b=>{
+    // печатают определенное число символов за тик
+    const rate = b.speed/8; // ~симв в 120мс при 40wpm
+    b.typed += rate*(0.6+Math.random()*0.8);
+    const p=raceState.progress[b.id];
+    if(p){ p.typed=Math.floor(b.typed); }
+  });
+  updateRaceProgress();
+}
+
+function buildRiderSVG(app, lev){
+  const suit=app.suit, skinTone=app.skin, hair=app.hair;
+  const board=app.board, wheel=app.wheel||"#2a2a34";
+  const boardFill = lev ? 'url(#levGrad)' : board;
+  const uid = Math.random().toString(36).slice(2,8);
+  const grd = uid;
+  const g = lev ? `<defs><linearGradient id="levGrad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5ae6ff"/><stop offset=".5" stop-color="#7a7aff"/><stop offset="1" stop-color="#ff5ae6"/></linearGradient></defs>` : '';
+  if(lev){
+    // Левитирующий скейт: без ног, с волнами
+    return `<svg viewBox="0 0 64 84" class="rider">${g}
+      <g class="lev-wave"><rect x="10" y="56" width="16" height="3.4" rx="1.7" fill="#7ac8ff" opacity=".55"/></g>
+      <g class="lev-wave"><rect x="24" y="58" width="20" height="3.4" rx="1.7" fill="#8ab4ff" opacity=".75"/></g>
+      <g class="lev-wave"><rect x="40" y="56" width="14" height="3.4" rx="1.7" fill="#a8d8ff" opacity=".45"/></g>
+      <g class="lev-board">
+        <rect x="8" y="44" width="48" height="6" rx="3" fill="${boardFill}" stroke="#ffffff" stroke-opacity=".35" stroke-width=".6"/>
+        <rect x="12" y="52" width="6" height="3" rx="1.5" fill="${wheel}"/>
+        <rect x="46" y="52" width="6" height="3" rx="1.5" fill="${wheel}"/>
+      </g>
+      <g class="head-group">
+        <g class="rider-body">
+          <path d="M26 18 L38 18 L40 40 Q32 44 24 40 Z" fill="${suit}" stroke="#00000033" stroke-width=".6"/>
+          <path d="M26 22 L22 34 L25 35 L29 24 Z" fill="${suit}"/>
+          <path d="M38 22 L42 34 L39 35 L35 24 Z" fill="${suit}"/>
+          <ellipse cx="32" cy="12" rx="6.5" ry="6.5" fill="${skinTone}"/>
+          <path d="M25.5 10 Q32 2.5 38.5 10 L38.5 8 Q32 1 25.5 8 Z" fill="${hair}"/>
+        </g>
+      </g>
+    </svg>`;
+  }
+  // Обычный скейтборд
+  return `<svg viewBox="0 0 64 84" class="rider">${g}
+    <g class="board-move">
+      <rect x="9" y="56" width="46" height="6" rx="3" fill="${board}" stroke="#00000040" stroke-width=".5"/>
+      <rect x="12" y="55" width="40" height="2" rx="1" fill="#ffffff" opacity=".22"/>
+      <rect x="11" y="62" width="6" height="5" rx="2" fill="${wheel}"/>
+      <rect x="47" y="62" width="6" height="5" rx="2" fill="${wheel}"/>
+      <g class="wheel"><circle cx="14" cy="64.5" r="2.6" fill="${wheel}" stroke="#ffffff55" stroke-width=".5"/><path d="M14 62.2 V66.8 M11.8 64.5 H16.2" stroke="#00000040" stroke-width=".6"/></g>
+      <g class="wheel"><circle cx="50" cy="64.5" r="2.6" fill="${wheel}" stroke="#ffffff55" stroke-width=".5"/><path d="M50 62.2 V66.8 M47.8 64.5 H52.2" stroke="#00000040" stroke-width=".6"/></g>
+    </g>
+    <g class="rider-body">
+      <g class="arm-b"><path d="M38 24 L45 33 L42 35 L36 27 Z" fill="${suit}" stroke="#00000030" stroke-width=".5"/></g>
+      <g class="leg-b"><path d="M28 40 L26 54 L24 56 L30 42 Z" fill="${suit}" stroke="#00000030" stroke-width=".5"/></g>
+      <g class="leg-f"><path d="M34 40 L38 54 L40 56 L36 42 Z" fill="${suit}" stroke="#00000030" stroke-width=".5"/></g>
+      <path d="M26 16 L38 16 L39 40 Q32 44 25 40 Z" fill="${suit}" stroke="#00000033" stroke-width=".6"/>
+      <path d="M26 20 L24 32 L28 33 L30 22 Z" fill="${suit}"/>
+      <path d="M38 20 L40 32 L36 33 L34 22 Z" fill="${suit}"/>
+      <g class="arm-f"><path d="M26 22 L19 33 L22 35 L28 25 Z" fill="${suit}" stroke="#00000030" stroke-width=".5"/></g>
+      <ellipse cx="32" cy="10" rx="6.5" ry="6.5" fill="${skinTone}"/>
+      <path d="M25.5 8 Q32 0 38.5 8 L38.5 6 Q32 -1 25.5 6 Z" fill="${hair}"/>
+      <path d="M25.5 9 L38.5 9 L38.5 11 L25.5 11 Z" fill="#00000030"/>
+    </g>
+  </svg>`;
+}
+
+function raceShowPlay(){
+  document.getElementById("raceLobby").style.display="none";
+  document.getElementById("racePlay").style.display="block";
+  const track=document.getElementById("raceTrack");
+  const players=raceState.players;
+  track.style.height=(players.length*52+8)+"px";
+  track.innerHTML='';
+  // финишная линия — на весь трек
+  const finish=document.createElement("div"); finish.className="track-finish"; finish.style.height="100%";
+  track.appendChild(finish);
+  // полосы
+  players.forEach((p,idx)=>{
+    const lane=document.createElement("div"); lane.className="track-lane"; lane.style.top=(idx*52)+"px";
+    const line=document.createElement("div"); line.className="track-line";
+    lane.appendChild(line);
+    const skin = p.appear?p.appear: defaultAppearance();
+    const r=document.createElement("div"); r.className="racer"+(p.id===raceState.myId?" me":"")+(p.lev?" lev":""); r.id="racer-"+p.id;
+    r.innerHTML=buildRiderSVG(skin, p.lev)+'<span class="rname">'+(p.name||p.id)+'</span><span class="rplace"></span>';
+    lane.appendChild(r);
+    track.appendChild(lane);
+  });
+  document.getElementById("raceWords").innerHTML="";
+  document.getElementById("raceWpm").textContent="0";
+  document.getElementById("raceAcc").textContent="100%";
+}
+
+function defaultAppearance(){
+  return {suit:"#ff4a2a", skin:"#e8b48a", hair:"#2a2a34", board:"#9b6bf0", wheel:"#2a2a34"};
+}
+
+function raceProgressOf(typed){
+  return raceState.text.length? typed/raceState.text.length*100 : 0;
+}
+
+function updateRaceProgress(){
+  // живые позиции машин
+  const trackW = (document.getElementById("raceTrack").clientWidth || 600);
+  raceState.players.forEach(p=>{
+    const el=document.getElementById("racer-"+p.id);
+    if(!el) return;
+    const prog=raceState.progress[p.id];
+    const pct= prog? prog.typed/raceState.text.length*100 : 0;
+    el.style.left = Math.min(88, pct/100*88)+"%";
+    const pl=el.querySelector(".rplace");
+    if(pl) pl.textContent = "P"+Math.min(100,pct).toFixed(0);
+  });
+  updateRaceStandings();
+}
+
+function updateRaceStandings(){
+  const box=document.getElementById("raceStandings");
+  const sorted=[...raceState.players].sort((a,b)=>{
+    const pa=raceState.progress[a.id]||{typed:0}, pb=raceState.progress[b.id]||{typed:0};
+    return pb.typed-pa.typed;
+  });
+  box.innerHTML = sorted.map((p,i)=>{
+    const prog=raceState.progress[p.id]||{typed:0,wpm:0};
+    const pct=raceState.text.length?Math.min(100,prog.typed/raceState.text.length*100):0;
+    return '<div class="standing-row"><span class="pos">'+(i+1)+'</span><span class="sname">'+(p.name||p.id)+(p.id===raceState.myId?" (ты)":"")+'</span><span class="sbar"><i style="width:'+(pct)+'%"></i></span><span class="spct">'+pct.toFixed(0)+'%</span></div>';
+  }).join("");
+}
+
+function raceFinish(){
+  if(!raceState.room || !raceState.running) return;
+  raceState.running=false;
+  raceStopTimer();
+  // финальная таблица
+  const sorted=[...raceState.players].sort((a,b)=>(raceState.progress[b.id]||{typed:0}).typed-(raceState.progress[a.id]||{typed:0}).typed);
+  const myPlace = sorted.findIndex(p=>p.id===raceState.myId)+1;
+  // фактическое время заезда (если заезд был быстрее длительности — берём реальное)
+  const elapsedMs = raceState.raceStartedAt ? (performance.now()-raceState.raceStartedAt) : (raceState.duration*1000);
+  const elapsedMin = Math.max(elapsedMs/60000, 0.001);
+  const myWpm = Math.round((raceState.raceKeystrokes/5)/elapsedMin);
+  const acc = raceState.raceKeystrokes? Math.max(0,100*(raceState.raceKeystrokes-raceState.raceErrors)/raceState.raceKeystrokes):100;
+  raceWriteStatus("Финиш! Твоё место: #"+myPlace+" · "+myWpm+" wpm · точность "+Math.round(acc)+"%");
+  updateRaceStandings();
+  // сохранить рекорд символов/мин и проверить разблокировку магнитоподвеса
+  const cpm = Math.round((raceState.raceKeystrokes)/elapsedMin);
+  if(cpm > bestCps()){ appareStore.bestCps = cpm; saveAppare(); }
+  // сохранить в историю
+  store.unshift({wpm:myWpm,acc:Math.round(acc),mode:"race",len:raceState.duration,lang:state.lang,punct:state.punct,nums:state.nums,chars:raceState.raceKeystrokes,time:raceState.duration,ts:Date.now()});
+  saveStore(); renderHistory();
+  renderAppearance();
+  raceShowLobby();
+}
+
+/* ---- обработка ввода в гонке ---- */
+function raceHandleInput(e){
+  const v=e.target.value;
+  if(!raceState.running || raceState.raceChars.length===0){
+    e.target.value=raceState.raceTyped;
+    return;
+  }
+  const baseLen=raceState.raceTyped.length;
+  raceState.raceTyped=v;
+  raceState.racePos=v.length;
+  raceState.raceKeystrokes=Math.max(raceState.raceKeystrokes,v.length);
+  let errors=0;
+  for(let i=0;i<v.length;i++){
+    if(i>=raceState.text.length || v[i]!==raceState.text[i]) errors++;
+  }
+  raceState.raceErrors=errors;
+  e.target.value=raceState.raceTyped;
+  raceRepaintRaceChars();
+  // обновить прогресс игрока
+  const prog=raceState.progress[raceState.myId];
+  if(prog){ prog.typed=v.length; }
+  // обновить wpm вживую
+  const el=performance.now()-raceState.raceStartedAt;
+  const min=Math.max(el/60000,0.0001);
+  document.getElementById("raceWpm").textContent = Math.round((raceState.raceKeystrokes/5)/min);
+  const acc=raceState.raceKeystrokes? Math.max(0,100*(raceState.raceKeystrokes-errors)/raceState.raceKeystrokes):100;
+  document.getElementById("raceAcc").textContent = Math.round(acc)+"%";
+  updateRaceProgress();
+  if(v.length>=raceState.text.length){
+    raceFinish();
+  }
+}
+function raceRepaintRaceChars(){
+  const v=raceState.raceTyped;
+  raceState.raceChars.forEach((c,i)=>{
+    c.className="c";
+    if(i<v.length){
+      c.classList.add(v[i]===raceState.text[i]?"correct":"error");
+    }
+  });
+  if(raceState.racePos < raceState.raceChars.length){
+    raceState.raceChars[raceState.racePos].classList.add("caret");
+  }
+  updateRaceProgress();
+}
+
+/* ---- подключение к событиям гонки ---- */
+function raceBind(){
+  document.getElementById("raceCreateBtn").addEventListener("click", ()=>{
+    raceState.duration = Number(document.getElementById("raceTime").value)||60;
+    // если есть Playgama — создаём реальную комнату, иначе локальную с ботами
+    if(raceHasPlaygama()){
+      raceLog("Ищем серверы…");
+      racePlaygamaCreate();
+    } else {
+      raceWriteStatus("");
+      const code=createLocalRoom(document.getElementById("raceMaxPlayers").value, raceState.duration);
+      raceLog("Комната создана (локальный демо-режим). Другие игроки подключатся, когда игра будет опубликована на Playgama.");
+    }
+  });
+  document.getElementById("raceJoinBtn").addEventListener("click", ()=>{
+    const code=document.getElementById("raceCodeInput").value.trim().toUpperCase();
+    if(code.length<4){ raceLog("Введи код комнаты."); return; }
+    if(raceHasPlaygama()){
+      raceLog("Подключаюсь…"); racePlaygamaJoin(code);
+    } else {
+      raceLog("Подключение работает в опубликованной на Playgama версии. Здесь можно протестировать только создание с ботами.");
+    }
+  });
+  document.getElementById("raceStartBtn").addEventListener("click", ()=>{
+    raceStartRound(raceState.duration);
+  });
+  document.getElementById("raceCopyBtn").addEventListener("click", ()=>{
+    try{ navigator.clipboard.writeText(raceState.code).then(()=>raceLog("Код скопирован: "+raceState.code)); }
+    catch(e){ raceLog("Код: "+raceState.code); }
+  });
+  document.getElementById("raceLeaveRoomBtn").addEventListener("click", raceLeaveRoom);
+  document.getElementById("raceBackLobbyBtn").addEventListener("click", ()=>{
+    document.getElementById("racePlay").style.display="none";
+    document.getElementById("raceLobby").style.display="block";
+    raceStopTimer();
+  });
+  const rInp=document.getElementById("raceInput");
+  rInp.addEventListener("input", raceHandleInput);
+  rInp.addEventListener("keydown", (e)=>highlightKey(e));
+  document.getElementById("raceWords").addEventListener("click", ()=>rInp.focus());
+}
+
+/* Playgama bridge.multiplayer — реальные онлайн-комнаты */
+function racePlaygamaCreate(){
+  raceLog("Создаю комнату на серверах Playgama…");
+  window.bridge.multiplayer.createRoom({
+    maxPlayers: Number(document.getElementById("raceMaxPlayers").value)||4,
+    roomProperties:{ duration: raceState.duration }
+  }).then(room=>{
+    raceState.room={id:room.id}; raceState.isHost=true; raceState.code=room.code||room.id;
+    raceState.myId=window.bridge.multiplayer.playerId||"me";
+    raceState.duration = room.roomProperties?.duration||raceState.duration;
+    raceState.players=[`Игрок ${raceState.myId}`];
+    raceLog("Комната создана. Код: "+raceState.code+" — отправь его друзьям.");
+    raceShowLobby();
+    window.bridge.multiplayer.on(window.bridge.multiplayer.events.MULTIPLAYER_PLAYER_JOINED, ()=>{
+      refreshCheesyPlayers();
+      raceLog("Кто-то подключился. Нажми «Старт заезда»!");
+    });
+  }).catch(e=>{ raceLog("Ошибка создания комнаты: "+(e&&e.message||e)); });
+}
+function racePlaygamaJoin(code){
+  window.bridge.multiplayer.joinRoom({roomCode:code}).then(room=>{
+    raceState.room={id:room.id}; raceState.isHost=false; raceState.code=room.code||room.id;
+    raceState.myId=window.bridge.multiplayer.playerId||"me";
+    raceState.duration = room.roomProperties?.duration||60;
+    raceState.players=["Игрок "+raceState.myId];
+    raceLog("Подключено к комнате "+raceState.code+". Жди старта от хоста.");
+    raceShowLobby();
+    window.bridge.multiplayer.on(window.bridge.multiplayer.events.MULTIPLAYER_SYNC_STATE_RECEIVED, st=>{
+      if(st && st.text){ raceReceivePlaygamaStart(st); }
+    });
+  }).catch(e=>{ raceLog("Не удалось подключиться: "+(e&&e.message||e)); });
+}
+function raceReceivePlaygamaStart(st){
+  raceState.text=st.text; raceState.duration=st.duration||raceState.duration;
+  raceState.running=true;
+  raceState.raceTyped=""; raceState.racePos=0; raceState.raceErrors=0; raceState.raceKeystrokes=0;
+  raceShowPlay();
+  raceGo();
+}
+function refreshCheesyPlayers(){}
+
+/* ---------- уроки слепой печати ---------- */
+const LESSONS = [
+  {id:1, title:"Домашний ряд", keys:"ФЫВА ОЛДЖ", text:"фыва олдж фыва олдж фыва олдж фыва олдж фыва олдж фыва олдж"},
+  {id:2, title:"Верхний ряд", keys:"ЙЦУКЕ НГШЩЗ", text:"йцуке нгшщз йцуке нгшщз йцуке нгшщз ждлодж йцукенгшщз"},
+  {id:3, title:"Нижний ряд", keys:"ЯЧСМИТЬБЮ", text:"ячсмитьбю ячсмитьбю ячсмитьбю пролджэ ээъъ ячсмитьбю"},
+  {id:4, title:"Буквы и пробел", keys:"частая сочетания", text:"и в не на то он как мы но за по или ты же бы вы от их ему нас при это для над под раз два три"},
+  {id:5, title:"Скорость слогов", keys:"тористе авишье", text:"тористе авишье мельчу гильлу брунто сенжо плывни крофто трезьмя юркаю"},
+  {id:6, title:"Знаки препинания", keys:", . ! ?", text:"вот, и точка. быстро! а вопрос? пауза, запятая. восклицание! сомнение?"},
+  {id:7, title:"Цифры и символы", keys:"1 2 3 4 5 0 -", text:"1 2 3 4 5 0 цифры снова 1 2 3 4 5 0 тире - минус - и снова"},
+  {id:8, title:"Скороговорка", keys:"высокая точность", text:"карл у клары украл кораллы а клара у карла украла кларнет карл у клары украл кораллы"},
+  {id:9, title:"Текс в предложениях", keys:"заглавные буквы", text:"Привет миру. Как твои дела? Печатаю все быстрее. Ещё немного и слепая печать станет лёгкой. Так держать!"},
+  {id:10,title:"Скорость и ритм", keys:"ровный темп", text:"ровный темп и точность важнее скорости скорость приходит сама с практикой печатай каждый день понемногу"}
+];
+let lessonStore={}; try{ lessonStore=JSON.parse(localStorage.getItem("0xcat-typing-lessons")||"{}")||{}; }catch(e){ lessonStore={}; }
+function saveLessonStore(){ try{ localStorage.setItem("0xcat-typing-lessons", JSON.stringify(lessonStore)); }catch(e){} }
+const lessonState={ active:null, text:"", chars:[], pos:0, typed:"", errors:0, keystrokes:0, start:0, running:false };
+
+function lessonUnlocked(id){
+  if(id===1) return true;
+  return !!lessonStore[id-1];
+}
+function renderLessonList(){
+  const box=document.getElementById("lessonList");
+  box.innerHTML = LESSONS.map(ls=>{
+    const done=!!lessonStore[ls.id];
+    const open=lessonUnlocked(ls.id);
+    const st = done? '<span class="lstatus done">✓ пройден</span>' : open? '<span class="lstatus open">доступен</span>' : '<span class="lstatus locked">🔒 пройди предыдущий</span>';
+    return '<button class="lesson-card'+(open?"":" locked")+'" data-lesson="'+ls.id+'">'+
+      '<span class="ln">Урок '+ls.id+'</span>'+
+      '<span class="lt">'+ls.title+'</span>'+
+      '<span class="lkeys">'+ls.keys+'</span>'+st+'</button>';
+  }).join("");
+  box.querySelectorAll(".lesson-card").forEach(c=>{
+    c.addEventListener("click", ()=>{ if(lessonUnlocked(+c.dataset.lesson)) lessonOpen(+c.dataset.lesson); });
+  });
+}
+function lessonOpen(id){
+  const ls=LESSONS.find(x=>x.id===id); if(!ls||!lessonUnlocked(id)) return;
+  lessonState.active=id; lessonState.text=ls.text; lessonState.pos=0; lessonState.typed=""; lessonState.errors=0; lessonState.keystrokes=0; lessonState.running=false;
+  document.getElementById("lessonList").style.display="none";
+  document.getElementById("lessonPanel").style.display="block";
+  document.getElementById("lessonTitle").innerHTML='Урок '+ls.id+' · <span>'+ls.title+'</span>';
+  document.getElementById("lessonFocus").innerHTML='Клавиши: <b>'+ls.keys+'</b>';
+  document.getElementById("lessonDoneMsg").hidden=true;
+  document.getElementById("lessonProgress").textContent = "";
+  renderLessonWords();
+  updateLessonStats();
+}
+function renderLessonWords(){
+  const box=document.getElementById("lessonWords");
+  box.innerHTML="";
+  lessonState.chars=[];
+  const frag=document.createDocumentFragment();
+  for(const ch of lessonState.text){
+    const c=document.createElement("span"); c.className="c"; c.textContent=ch; frag.appendChild(c); lessonState.chars.push(c);
+  }
+  box.appendChild(frag);
+}
+function updateLessonStats(){
+  document.getElementById("lessonDone").innerHTML = Math.min(lessonState.pos, lessonState.text.length)+"<small>/"+lessonState.text.length+"</small>";
+  const acc = lessonState.keystrokes? Math.max(0,100*(lessonState.keystrokes-lessonState.errors)/lessonState.keystrokes):100;
+  document.getElementById("lessonAcc").textContent = Math.round(acc)+"%";
+  const el=performance.now()-lessonState.start;
+  const min=Math.max(el/60000,0.0001);
+  const wpm = lessonState.running? Math.round((lessonState.keystrokes/5)/min):0;
+  document.getElementById("lessonWpm").textContent = wpm;
+}
+function renderLessonChars(){
+  const typed = lessonState.typed;
+  for(let i=0;i<lessonState.chars.length;i++){
+    const c=lessonState.chars[i];
+    c.className="c";
+    if(i<typed.length){
+      c.classList.add(typed[i]===lessonState.text[i]?"correct":"error");
+    }
+  }
+  if(lessonState.pos < lessonState.chars.length) lessonState.chars[lessonState.pos].classList.add("caret");
+}
+function lessonHandleInput(e){
+  const v=e.target.value;
+  if(lessonState.pos>=lessonState.text.length && lessonState.running===false) return;
+  if(!lessonState.running){ lessonState.running=true; lessonState.start=performance.now(); }
+  // пересчёт по реальному вводу (backspace тоже)
+  let errors=0;
+  for(let i=0;i<v.length;i++){
+    if(i>=lessonState.text.length || v[i]!==lessonState.text[i]) errors++;
+  }
+  lessonState.errors=errors;
+  lessonState.typed=v;
+  lessonState.keystrokes=Math.max(lessonState.keystrokes,v.length);
+  lessonState.pos=v.length;
+  renderLessonChars();
+  e.target.value=lessonState.typed;
+  updateLessonStats();
+  if(lessonState.pos>=lessonState.text.length){ lessonComplete(); }
+}
+function lessonComplete(){
+  if(!lessonStore[lessonState.active]){ lessonStore[lessonState.active]=true; saveLessonStore(); }
+  lessonState.running=false;
+  const acc=lessonState.keystrokes? Math.max(0,100*(lessonState.keystrokes-lessonState.errors)/lessonState.keystrokes):100;
+  document.getElementById("lessonDoneMsg").hidden=false;
+  document.getElementById("lessonProgress").textContent = "Точность: "+Math.round(acc)+"%";
+  const next=document.getElementById("lessonNextBtn");
+  next.style.display = lessonState.active < LESSONS.length ? "" : "none";
+}
+function lessonExit(){
+  lessonState.active=null; lessonState.running=false;
+  document.getElementById("lessonPanel").style.display="none";
+  document.getElementById("lessonList").style.display="";
+}
+
+/* ---------- панели ---------- */
+function switchView(view){
+  const testPanel = document.getElementById("testArea");
+  const timerBar = document.querySelector(".timer-bar");
+  const hintBottom = document.querySelector(".hint-bottom");
+  const isTest = view==="test";
+  document.querySelectorAll(".nav-link").forEach(b=>b.classList.toggle("active", b.dataset.view===view));
+  document.getElementById("viewHelp").hidden = view!=="help";
+  document.getElementById("viewStats").hidden = view!=="stats";
+  document.getElementById("viewLessons").hidden = view!=="lessons";
+  document.getElementById("configSection").style.display = isTest?"flex":"none";
+  if(testPanel) testPanel.style.display = isTest?"":"none";
+  if(timerBar) timerBar.style.display = isTest?"":"none";
+  if(hintBottom) hintBottom.style.display = isTest?"":"none";
+  const raceSec = document.getElementById("raceSection");
+  raceSec.classList.toggle("show", view==="race");
+  if(view!=="race" && raceState.room){ raceLeaveRoom(); }
+  if(view==="stats") renderHistory();
+  if(view==="lessons") renderLessonList();
+  if(view!=="lessons" && lessonState.active) lessonExit();
+}
+document.querySelectorAll(".nav-link").forEach(b=>{
+  b.addEventListener("click", ()=>switchView(b.dataset.view));
+});
+
+document.getElementById("retryBtn").addEventListener("click", ()=>{ switchView("test"); restart(); });
+document.getElementById("newBtn").addEventListener("click", ()=>{ switchView("test"); newTest(); });
+
+document.getElementById("kbToggle").addEventListener("click", function(){
+  state.showKb=!state.showKb;
+  document.getElementById("keyboard").classList.toggle("show", state.showKb);
+  this.classList.toggle("on", state.showKb);
+});
+document.getElementById("blurToggle").addEventListener("click", function(){
+  state.blur=!state.blur;
+  document.getElementById("words").classList.toggle("blur", state.blur);
+  this.classList.toggle("on", state.blur);
+});
+document.getElementById("soundToggle").addEventListener("click", function(){
+  state.sound=!state.sound; state.soundOff=!state.sound;
+  this.classList.toggle("on", state.sound);
+  if(state.sound) tickOk();
+});
+
+/* привязка уроков */
+(function(){
+  const li=document.getElementById("lessonInput");
+  li.addEventListener("input", lessonHandleInput);
+  li.addEventListener("keydown", (e)=>highlightKey(e));
+  document.getElementById("lessonWords").addEventListener("click", ()=>li.focus());
+  document.getElementById("lessonBackBtn").addEventListener("click", lessonExit);
+  document.getElementById("lessonAgainBtn").addEventListener("click", ()=>{ if(lessonState.active) lessonOpen(lessonState.active); });
+  document.getElementById("lessonNextBtn").addEventListener("click", ()=>{
+    const n=lessonState.active+1; if(lessonState.active<LESSONS.length) lessonOpen(n);
+  });
+})();
+
+/* ---------- init ---------- */
+bindOpts();
+renderHistory();
+renderAppearance();
+renderLessonList();
+switchView("test");
+render();
+raceBind();
+</script>
+</body>
+</html>
