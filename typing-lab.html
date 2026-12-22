@@ -266,9 +266,9 @@
   .kb-hand.extra{opacity:.88;width:178px}
   .kb-hand .hlabel{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#c9c9d2;margin-top:8px;font-weight:700}
   .hand-fig{position:relative;width:100%;margin:0 auto;aspect-ratio:2/3;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.04);border:1px solid #2a2a32;background:#050507}
-  .finger{transition:opacity .08s,filter .1s,fill-opacity .1s;cursor:default;pointer-events:none}
-  .finger.active{fill-opacity:.84;filter:drop-shadow(0 0 6px var(--zc))}
-  .finger.hint{fill-opacity:.76;filter:drop-shadow(0 0 8px var(--zc))}
+  .finger{transition:opacity .08s,filter .1s,fill-opacity .1s;filter:drop-shadow(0 0 1.5px var(--zc));cursor:default;pointer-events:none}
+  .finger.active{fill-opacity:.95;filter:drop-shadow(0 0 7px var(--zc))}
+  .finger.hint{fill-opacity:.9;filter:drop-shadow(0 0 9px var(--zc))}
   .hand-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
   .pirate-hook{transform:scaleY(-1)}
   .hand-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -1183,7 +1183,7 @@ function handHTML(side){
   if (type === "robot") svgInner = robotHand(skin, zs);
   else if (type === "paw") svgInner = pawHand(skin, zs);
   else if (type === "claw") svgInner = clawHand(skin, zs);
-  else svgInner = humanHand(skin, zs, type === "super");
+  else svgInner = humanHand(skin, zs, type === "super", type === "pirate");
   const fingers = (svgInner.match(/<(?:rect|ellipse|circle) class="finger[^"]*?"[^>]*?\/>/g) || []).join("");
   const maskId = "handmask-" + side + (handHTML._n = (handHTML._n || 0) + 1);
   return '<div class="hand-fig" style="transform:' + mir + '">' +
@@ -1195,111 +1195,65 @@ function handHTML(side){
       '<g mask="url(#' + maskId + ')">' + fingers + '</g>' +
     '</svg>' +
     '</div>';
-}/* --- Человек / Сверхчеловек: градиентный силуэт с натуральными пальцами --- */
-function humanHand(skin, zs, isSuper){
-  const f = isSuper ? 12 : 11.5;
-  const xs = [27, 40, 53, 66];
-  const tips = [22, 12, 18, 30];
-  const keys = [zs.i, zs.m, zs.r, zs.p];
-  const e = skin.edge;
-  let s = "";
-  s += "<rect x=\"39\" y=\"102\" width=\"22\" height=\"48\" rx=\"7\" fill=\"url(#skinG)\"/>";
-  s += "<rect x=\"19\" y=\"44\" width=\"17\" height=\"36\" rx=\"8.5\" fill=\"url(#skinG)\" stroke=\"" + e + "\" stroke-width=\"1\" stroke-opacity=\".45\" transform=\"rotate(-24 27 62)\"/>";
-  for (let k = 0; k < 4; k++) {
-    s += "<rect x=\"" + xs[k] + "\" y=\"" + tips[k] + "\" width=\"" + f + "\" height=\"" + (54 - tips[k]) + "\" rx=\"" + (f/2) + "\" fill=\"url(#skinG)\"/>";
-  }
-  s += "<path d=\"M 27 58 Q 26 46 37 46 L 68 46 Q 78 46 77 60 L 77 99 Q 77 108 68 108 L 38 108 Q 29 108 29 98 Z\" fill=\"url(#skinG)\"/>";
-  s += "<path d=\"M 29 98 Q 30 106 40 107 L 66 107 Q 73 107 73 100 L 73 58\" fill=\"none\" stroke=\"" + e + "\" stroke-width=\"1\" stroke-opacity=\".5\" stroke-linejoin=\"round\"/>";
-  for (let k = 0; k < 4; k++) {
-    const x = xs[k], tipY = tips[k];
-    s += "<line x1=\"" + (x+2) + "\" y1=\"" + (tipY + 15) + "\" x2=\"" + (x+f-2) + "\" y2=\"" + (tipY + 15) + "\" stroke=\"" + skin.dark + "\" stroke-width=\"1\" stroke-linecap=\"round\" opacity=\".7\"/>";
-    s += "<ellipse cx=\"" + (x + f/2) + "\" cy=\"" + (tipY + 5) + "\" rx=\"" + (f/2 - 2.4) + "\" ry=\"2.4\" fill=\"" + skin.light + "\" opacity=\".45\"/>";
-  }
-  for (let k = 0; k < 4; k++) {
-    const col = ZONE_META[keys[k]].color;
-    const x = xs[k], tipY = tips[k];
-    s += "<rect class=\"finger\" data-zone=\"" + keys[k] + "\" title=\"" + ZONE_META[keys[k]].name + "\" style=\"--zc:" + col + "\" x=\"" + (x + 2.4) + "\" y=\"" + (tipY + 9) + "\" width=\"" + (f - 4.8) + "\" height=\"" + (46 - tipY) + "\" rx=\"" + ((f - 4.8)/2) + "\" fill=\"var(--zc)\" fill-opacity=\".72\"/>";
-  }
-  const tCol = ZONE_META.sp.color;
-  s += "<rect class=\"finger thumb\" data-zone=\"sp\" title=\"" + ZONE_META.sp.name + "\" style=\"--zc:" + tCol + "\" x=\"22\" y=\"48\" width=\"11\" height=\"24\" rx=\"5.5\" fill=\"var(--zc)\" fill-opacity=\".68\" transform=\"rotate(-24 27 66)\"/>";
-  return s;
+}function zoneCapsule(baseX, baseY, tipX, tipY, w, zoneKey) {
+  const dx = tipX - baseX, dy = tipY - baseY;
+  const dist = Math.hypot(dx, dy);
+  const len = Math.max(4, dist - w * 0.85);
+  const cx = (baseX + tipX) / 2, cy = (baseY + tipY) / 2;
+  const ang = Math.atan2(dx, -dy) * 180 / Math.PI;
+  const z = ZONE_META[zoneKey];
+  const isThumb = zoneKey === 'sp';
+  const wCap = isThumb ? w * 1.0 : w * 0.9;
+  const fillColor = isThumb ? '#ff6b5a' : z.color;
+  return '<rect class="finger' + (isThumb ? ' thumb' : '') + '" data-zone="' + zoneKey + '" title="' + z.name + '" style="--zc:' + fillColor + '" x="' + (cx - wCap/2).toFixed(1) + '" y="' + (cy - len/2).toFixed(1) + '" width="' + wCap.toFixed(1) + '" height="' + len.toFixed(1) + '" rx="' + (wCap/2).toFixed(1) + '" fill="' + fillColor + '" fill-opacity=".74" transform="rotate(' + ang.toFixed(1) + ' ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ')"/>';
+}
+function zoneCircle(cx, cy, r, zoneKey) {
+  const z = ZONE_META[zoneKey];
+  const isThumb = zoneKey === 'sp';
+  const fillColor = isThumb ? '#ff6b5a' : z.color;
+  return '<circle class="finger' + (isThumb ? ' thumb' : '') + '" data-zone="' + zoneKey + '" title="' + z.name + '" style="--zc:' + fillColor + '" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + fillColor + '" fill-opacity=".78"/>';
+}
+/* --- Человек / Сверхчеловек / Пират: цветные капсулы вдоль пальцев --- */
+function humanHand(skin, zs, isSuper, isPirate){
+  const geom = isPirate
+    ? { i:{b:[32.5,69],t:[37,21],w:10}, m:{b:[48,60],t:[58,17],w:11}, r:{b:[62,60],t:[74,28.5],w:10}, p:{b:[76,63],t:[90,51],w:8.5}, th:{b:[21,77],t:[7,61],w:11} }
+    : isSuper
+      ? { i:{b:[33,82.5],t:[39,19],w:7}, m:{b:[48,74.5],t:[54,14],w:7.5}, r:{b:[61,82.5],t:[70,22.5],w:7}, p:{b:[72,92.5],t:[86,41],w:6}, th:{b:[20,97.5],t:[6,68],w:7.5} }
+      : { i:{b:[32,100.5],t:[34,27],w:7.5}, m:{b:[48,94.5],t:[50,16.5],w:8}, r:{b:[63,96],t:[66,24],w:7.5}, p:{b:[74,105],t:[79,45],w:6.5}, th:{b:[22,117],t:[8,70.5],w:8.5} };
+  return zoneCapsule(geom.th.b[0], geom.th.b[1], geom.th.t[0], geom.th.t[1], geom.th.w, 'sp')
+    + zoneCapsule(geom.i.b[0], geom.i.b[1], geom.i.t[0], geom.i.t[1], geom.i.w, zs.i)
+    + zoneCapsule(geom.m.b[0], geom.m.b[1], geom.m.t[0], geom.m.t[1], geom.m.w, zs.m)
+    + zoneCapsule(geom.r.b[0], geom.r.b[1], geom.r.t[0], geom.r.t[1], geom.r.w, zs.r)
+    + zoneCapsule(geom.p.b[0], geom.p.b[1], geom.p.t[0], geom.p.t[1], geom.p.w, zs.p);
 }
 /* --- Робот: металлические сегменты со винтами --- */
 function robotHand(skin, zs){
-  const f = 11.5;
-  const xs = [27, 40, 53, 66];
-  const tips = [14, 8, 18, 28];
-  const keys = [zs.i, zs.m, zs.r, zs.p];
-  let s = "";
-  s += "<rect x=\"39\" y=\"102\" width=\"22\" height=\"48\" rx=\"4\" fill=\"url(#skinG)\" stroke=\"" + skin.edge + "\" stroke-width=\"1\" stroke-opacity=\".5\"/>";
-  s += "<circle cx=\"50\" cy=\"116\" r=\"3.2\" fill=\"none\" stroke=\"" + skin.edge + "\" stroke-width=\"1.1\" opacity=\".8\"/>";
-  s += "<rect x=\"20\" y=\"38\" width=\"19\" height=\"40\" rx=\"7\" fill=\"url(#skinG)\" stroke=\"" + skin.edge + "\" stroke-width=\"1.1\" stroke-opacity=\".55\" transform=\"rotate(-24 28 62)\"/>";
-  s += "<circle cx=\"27\" cy=\"57\" r=\"3\" fill=\"none\" stroke=\"" + skin.edge + "\" stroke-width=\"1.1\" opacity=\".8\"/>";
-  for (let k = 0; k < 4; k++) {
-    const x = xs[k], tipY = tips[k];
-    s += "<rect x=\"" + x + "\" y=\"" + tipY + "\" width=\"" + f + "\" height=\"" + (56 - tipY) + "\" rx=\"4\" fill=\"url(#skinG)\" stroke=\"" + skin.edge + "\" stroke-width=\"1\" stroke-opacity=\".5\"/>";
-    s += "<circle cx=\"" + (x + f/2) + "\" cy=\"" + (tipY + 10) + "\" r=\"2.3\" fill=\"" + skin.edge + "\" opacity=\".85\"/>";
-    s += "<circle cx=\"" + (x + f/2) + "\" cy=\"" + (tipY + 23) + "\" r=\"2.3\" fill=\"" + skin.edge + "\" opacity=\".85\"/>";
-    s += "<line x1=\"" + (x+1.5) + "\" y1=\"" + (tipY+16) + "\" x2=\"" + (x+f-1.5) + "\" y2=\"" + (tipY+16) + "\" stroke=\"" + skin.edge + "\" stroke-width=\".8\" opacity=\".45\"/>";
-  }
-  s += "<path d=\"M 28 58 Q 27 46 38 46 L 66 46 Q 76 46 75 60 L 75 100 Q 75 108 66 108 L 38 108 Q 30 108 30 98 Z\" fill=\"url(#skinG)\" stroke=\"" + skin.edge + "\" stroke-width=\"1\" stroke-opacity=\".5\" stroke-linejoin=\"round\"/>";
-  s += "<rect x=\"37\" y=\"74\" width=\"27\" height=\"9\" rx=\"3.5\" fill=\"" + skin.edge + "\" opacity=\".32\"/>";
-  for (let k = 0; k < 4; k++) {
-    const col = ZONE_META[keys[k]].color;
-    const x = xs[k], tipY = tips[k];
-    s += "<rect class=\"finger\" data-zone=\"" + keys[k] + "\" title=\"" + ZONE_META[keys[k]].name + "\" style=\"--zc:" + col + "\" x=\"" + (x + 2.4) + "\" y=\"" + (tipY + 12) + "\" width=\"" + (f - 4.8) + "\" height=\"" + (45 - tipY) + "\" rx=\"" + ((f - 4.8)/2) + "\" fill=\"var(--zc)\" fill-opacity=\".72\"/>";
-  }
-  const tCol = ZONE_META.sp.color;
-  s += "<rect class=\"finger thumb\" data-zone=\"sp\" title=\"" + ZONE_META.sp.name + "\" style=\"--zc:" + tCol + "\" x=\"24\" y=\"42\" width=\"13\" height=\"30\" rx=\"4\" fill=\"var(--zc)\" fill-opacity=\".55\" transform=\"rotate(-24 30 62)\"/>";
-  return s;
+  const geom = { i:{b:[35,81],t:[37,21],w:7}, m:{b:[50,78],t:[52,14.5],w:7}, r:{b:[65,79.5],t:[66,19.5],w:7}, p:{b:[78,85.5],t:[80,36],w:6}, th:{b:[29,105],t:[7,61.5],w:8} };
+  return zoneCapsule(geom.th.b[0], geom.th.b[1], geom.th.t[0], geom.th.t[1], geom.th.w, 'sp')
+    + zoneCapsule(geom.i.b[0], geom.i.b[1], geom.i.t[0], geom.i.t[1], geom.i.w, zs.i)
+    + zoneCapsule(geom.m.b[0], geom.m.b[1], geom.m.t[0], geom.m.t[1], geom.m.w, zs.m)
+    + zoneCapsule(geom.r.b[0], geom.r.b[1], geom.r.t[0], geom.r.t[1], geom.r.w, zs.r)
+    + zoneCapsule(geom.p.b[0], geom.p.b[1], geom.p.t[0], geom.p.t[1], geom.p.w, zs.p);
 }
-/* --- Лапки: мягкие пальцы с коготками --- */
+/* --- Лапки: цветные окружности на концах пальцев --- */
 function pawHand(skin, zs){
-  const xs = [28, 40.5, 53, 66];
-  const tips = [22, 11, 20, 30];
-  const f = 10.5;
-  const keys = [zs.i, zs.m, zs.r, zs.p];
-  let s = "";
-  s += "<ellipse cx=\"50\" cy=\"74\" rx=\"19\" ry=\"19\" fill=\"url(#skinG)\"/>";
-  s += "<rect x=\"38\" y=\"96\" width=\"24\" height=\"54\" rx=\"8\" fill=\"url(#skinG)\"/>";
-  s += "<ellipse cx=\"27\" cy=\"72\" rx=\"6.5\" ry=\"8.5\" fill=\"url(#skinG)\" stroke=\"" + skin.edge + "\" stroke-width=\"1\" stroke-opacity=\".4\" transform=\"rotate(-20 27 72)\"/>";
-  for (let k = 0; k < 4; k++) {
-    const x = xs[k], tipY = tips[k];
-    s += "<rect x=\"" + x + "\" y=\"" + tipY + "\" width=\"" + f + "\" height=\"" + (58 - tipY) + "\" rx=\"5.5\" fill=\"url(#skinG)\"/>";
-    s += "<path d=\"M " + (x+1.2) + " " + (tipY+1) + " L " + (x+f/2) + " " + (tipY - 8) + " L " + (x+f-1.2) + " " + (tipY+1) + " Z\" fill=\"" + skin.edge + "\"/>";
-    s += "<line x1=\"" + (x+2) + "\" y1=\"" + (tipY + 14) + "\" x2=\"" + (x+f-2) + "\" y2=\"" + (tipY + 14) + "\" stroke=\"" + skin.dark + "\" stroke-width=\"1\" stroke-linecap=\"round\" opacity=\".6\"/>";
-  }
-  for (let k = 0; k < 4; k++) {
-    const col = ZONE_META[keys[k]].color;
-    const x = xs[k], tipY = tips[k];
-    s += "<rect class=\"finger\" data-zone=\"" + keys[k] + "\" title=\"" + ZONE_META[keys[k]].name + "\" style=\"--zc:" + col + "\" x=\"" + (x + 2.2) + "\" y=\"" + (tipY + 9) + "\" width=\"" + (f - 4.4) + "\" height=\"" + (38 - tipY) + "\" rx=\"" + ((f - 4.4)/2) + "\" fill=\"var(--zc)\" fill-opacity=\".72\"/>";
-  }
-  const tCol = ZONE_META.sp.color;
-  s += "<ellipse class=\"finger thumb\" data-zone=\"sp\" title=\"" + ZONE_META.sp.name + "\" style=\"--zc:" + tCol + "\" cx=\"27\" cy=\"72\" rx=\"4\" ry=\"5.5\" fill=\"var(--zc)\" fill-opacity=\".68\" transform=\"rotate(-20 27 72)\"/>";
-  return s;
+  const pts = [
+    [14.5, 31.5, 5.2, zs.i],
+    [39.5, 18.5, 6.2, zs.m],
+    [59, 18.5, 6.2, zs.r],
+    [79.5, 31.5, 5.2, zs.p]
+  ];
+  return pts.map(function (pt) { return zoneCircle(pt[0], pt[1], pt[2], pt[3]); }).join('');
 }
-/* --- Клешни: раковая клешня с острыми пальцами --- */
+/* --- Клешни: цветные окружности на границам конечности --- */
 function clawHand(skin, zs){
-  const keys = [zs.i, zs.m, zs.r, zs.p];
-  const e = skin.edge;
-  let s = "";
-  s += "<ellipse cx=\"50\" cy=\"80\" rx=\"20\" ry=\"18\" fill=\"url(#skinG)\"/>";
-  s += "<rect x=\"42\" y=\"96\" width=\"16\" height=\"54\" rx=\"6\" fill=\"url(#skinG)\"/>";
-  s += "<path d=\"M 43 70 Q 17 64 15 38 Q 15 20 33 17 Q 43 15 44 31 Z\" fill=\"url(#skinG)\" stroke=\"" + e + "\" stroke-width=\"1\" stroke-opacity=\".5\" stroke-linejoin=\"round\"/>";
-  s += "<path d=\"M 57 70 Q 83 64 85 38 Q 85 20 67 17 Q 57 15 56 31 Z\" fill=\"url(#skinG)\" stroke=\"" + e + "\" stroke-width=\"1\" stroke-opacity=\".5\" stroke-linejoin=\"round\"/>";
-  s += "<path d=\"M 26 22 L 20 4 L 36 20 Z\" fill=\"" + e + "\"/>";
-  s += "<path d=\"M 74 22 L 80 4 L 64 20 Z\" fill=\"" + e + "\"/>";
-  const xs = [31, 40.5, 50, 60];
-  const tips = [26, 22, 28, 33];
-  for (let k = 0; k < 4; k++) {
-    const col = ZONE_META[keys[k]].color;
-    const x = xs[k], tipY = tips[k];
-    s += "<path d=\"M " + x + " 60 L " + (x + 1) + " " + (tipY + 9) + " L " + (x + 4.2) + " " + tipY + " L " + (x + 7.4) + " " + (tipY + 9) + " L " + (x + 8.2) + " 60 Z\" fill=\"url(#skinG)\" stroke=\"" + e + "\" stroke-width=\".9\" stroke-opacity=\".5\" stroke-linejoin=\"round\"/>";
-     s += "<rect class=\"finger\" data-zone=\"" + keys[k] + "\" title=\"" + ZONE_META[keys[k]].name + "\" style=\"--zc:" + col + "\" x=\"" + (x + 2) + "\" y=\"" + (tipY + 8) + "\" width=\"4.6\" height=\"" + Math.max(6, 58 - (tipY + 8)) + "\" rx=\"2.3\" fill=\"var(--zc)\" fill-opacity=\".70\"/>";
-  }
-  const tCol = ZONE_META.sp.color;
-  s += "<circle class=\"finger thumb\" data-zone=\"sp\" title=\"" + ZONE_META.sp.name + "\" style=\"--zc:" + tCol + "\" cx=\"50\" cy=\"70\" r=\"5.5\" fill=\"var(--zc)\" fill-opacity=\".70\"/>";
-  return s;
+  const pts = [
+    [22, 52.5, 6, zs.i],
+    [14, 76, 6, zs.m],
+    [78, 48, 6, zs.r],
+    [82, 75, 6, zs.p]
+  ];
+  return pts.map(function (pt) { return zoneCircle(pt[0], pt[1], pt[2], pt[3]); }).join('');
 }
 function buildKeyboard(){
   renderHandSkins();
