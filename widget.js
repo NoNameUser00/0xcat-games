@@ -9,6 +9,7 @@
     welcome: 'Привет! Что-то не работает? Расскажите — мы проверим и исправим.',
     hideFloating: false,
     fallbackEmail: '',
+    apiBase: '',
     topics: ['Игра — баг', 'Игра — предложение', 'Сайт — баг', 'Сайт — предложение', 'Прочее'],
     faq: [
       { q: 'Как сообщить об ошибке?', a: 'Откройте чат, выберите тему (игра или сайт, баг или предложение), опишите проблему и отправьте. Мы получаем обращение на почту студии.' },
@@ -236,9 +237,10 @@
       btnSubmit.disabled = false; btnSubmit.textContent = 'Отправить обращение';
     }
 
-    fetch('/api/submit', {
+    fetch((cfg.apiBase || '') + '/api/submit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify(payload)
     })
       .then(function (r) { return r.json().then(function (data) { return { status: r.status, data: data }; }).catch(function () { return { status: r.status, data: null }; }); })
