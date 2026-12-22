@@ -3,6 +3,7 @@ window.HELPER_CONFIG = {
   subtitle: 'Техническая поддержка',
   welcome: 'Привет! Нужна помощь с 0xCAT Studio? Опиши проблему — мы проверим и ответим.',
   hideFloating: true,
+  fallbackEmail: 'server.alerts02@gmail.com',
   topics: ['Игра — баг', 'Игра — предложение', 'Сайт — баг', 'Сайт — предложение', 'Прочее']
 };
 (function () {
