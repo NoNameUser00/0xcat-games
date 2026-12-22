@@ -8,6 +8,7 @@
     subtitle: 'Обратная связь',
     welcome: 'Привет! Что-то не работает? Расскажите — мы проверим и исправим.',
     hideFloating: false,
+    fallbackEmail: '',
     topics: ['Игра — баг', 'Игра — предложение', 'Сайт — баг', 'Сайт — предложение', 'Прочее'],
     faq: [
       { q: 'Как сообщить об ошибке?', a: 'Откройте чат, выберите тему (игра или сайт, баг или предложение), опишите проблему и отправьте. Мы получаем обращение на почту студии.' },
@@ -178,6 +179,22 @@
     body.innerHTML = '<div class="x-faq-head">База знаний · ' + (cfg.faq || DEFAULTS.faq).length + ' статей</div>' + items;
   }
 
+  function openMailto(topic, name, userEmail, message) {
+    if (!cfg.fallbackEmail) return false;
+    var subject = '0xHELPER: ' + topic + ' — ' + (name || 'Аноним');
+    var body = [
+      'Тема: ' + topic,
+      'Имя: ' + (name || 'Аноним'),
+      'Email: ' + (userEmail || 'не указан'),
+      'URL страницы: ' + location.href,
+      '',
+      'Обращение:',
+      message
+    ].join('\n');
+    window.location.href = 'mailto:' + cfg.fallbackEmail + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+    return true;
+  }
+
   function submit(e) {
     e.preventDefault();
     var err = body.querySelector('#xErr');
@@ -205,31 +222,35 @@
       elapsedMs: elapsed
     };
 
+    function finishViaMailto() {
+      if (cfg.fallbackEmail && openMailto(topic, name, email, message)) {
+        var note = body.querySelector('.x-note');
+        if (note) note.textContent = 'Открылось письмо — отправьте его по почте. Обращение видно в админке студии, если вы пришли со страницы сервера.';
+        err.textContent = 'Сервер студии недоступен. Открыто письмо — отправьте его, чтобы обращение доехало.';
+        err.classList.add('show');
+        btnSubmit.disabled = false; btnSubmit.textContent = 'Отправить обращение';
+        return;
+      }
+      err.textContent = 'Сервер недоступен. Попробуйте позже.';
+      err.classList.add('show');
+      btnSubmit.disabled = false; btnSubmit.textContent = 'Отправить обращение';
+    }
+
     fetch('/api/submit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify(payload)
     })
-      .then(function (r) { return r.json().then(function (data) { return { status: r.status, data: data }; }); })
+      .then(function (r) { return r.json().then(function (data) { return { status: r.status, data: data }; }).catch(function () { return { status: r.status, data: null }; }); })
       .then(function (res) {
         if (res.data && res.data.ok) {
           showSuccess();
           return;
         }
-        if (res.status === 429) {
-          err.textContent = 'Слишком много обращений. Подождите немного и попробуйте снова.';
-        } else if (res.status === 503) {
-          err.textContent = 'Сервер недоступен. Попробуйте позже.';
-        } else {
-          err.textContent = 'Не удалось отправить обращение. Попробуйте позже.';
-        }
-        err.classList.add('show');
-        btnSubmit.disabled = false; btnSubmit.textContent = 'Отправить обращение';
+        finishViaMailto();
       })
       .catch(function () {
-        err.textContent = 'Сервер недоступен. Попробуйте позже.';
-        err.classList.add('show');
-        btnSubmit.disabled = false; btnSubmit.textContent = 'Отправить обращение';
+        finishViaMailto();
       });
   }
 
