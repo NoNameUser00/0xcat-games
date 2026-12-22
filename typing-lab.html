@@ -387,14 +387,22 @@
       <span class="cfg-label">Режим</span>
       <button class="opt" data-opt="mode" data-val="time" type="button">по времени</button>
       <button class="opt on" data-opt="mode" data-val="words" type="button">слова</button>
+      <button class="opt" data-opt="mode" data-val="paragraph" type="button">абзац</button>
       <button class="opt" data-opt="mode" data-val="quote" type="button">цитата</button>
     </div>
     <span class="sep"></span>
+    <div class="cfg-group">
+      <span class="cfg-label">Сложность</span>
+      <button class="opt" data-opt="difficulty" data-val="easy" type="button">Лёгкая</button>
+      <button class="opt on" data-opt="difficulty" data-val="med" type="button">Средняя</button>
+      <button class="opt" data-opt="difficulty" data-val="hard" type="button">Сложная</button>
+    </div>
+    <span class="sep"></span>
     <div class="cfg-group" id="lenGroup">
-      <button class="opt on" data-opt="len" data-val="10" type="button">10</button>
-      <button class="opt" data-opt="len" data-val="25" type="button">25</button>
+      <button class="opt on" data-opt="len" data-val="25" type="button">25</button>
       <button class="opt" data-opt="len" data-val="50" type="button">50</button>
       <button class="opt" data-opt="len" data-val="100" type="button">100</button>
+      <button class="opt" data-opt="len" data-val="200" type="button">200</button>
     </div>
     <span class="sep"></span>
     <div class="cfg-group">
@@ -599,9 +607,38 @@ const LOGO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACFCAYAAACT8/B4
 document.getElementById("logoImg").src = LOGO;
 document.getElementById("studioLogo").src = LOGO;
 
+
+/* ---------- длинные абзацы ---------- */
+const LONG_PARAGRAPHS_RU = [
+  "Морской ветер приносит свежий воздух и прохладный запах солёной воды. Вдалеке виднеются мачты кораблей, а часы на набережной стучат ритмично, как сердце города. Местные жители спешат домой, но не торопятся слишком — день уже подходит к завершению, и солнце опускается за горизонт, оставляя тёплый шлейф света.",
+  "Учиться печати — это не разовая работа, а длительный путь. Каждый день ребёнок или взрослый набирает свежие слова, запоминает раскладку клавиш и набирает уверенность в своих движениях. Через несколько недель простую формулировку можно набирать без ошибок, не глядя на клавиатуру. Постепенно важнее становится не скорость, а ритм: движение рук становится автоматическим, а глаза уходят с экрана.",
+  "Городская жизнь полна шума и движений. На перекрёстке светится зелёный сигнал, проезжают машины, а люди спешат по своим поручениям. Иногда кажется, что ритм города неумолим, но в тишине дома легко почувствовать, насколько спокойно живёт душа — и насколько ценны простые минуты тихого чтения.",
+  "Природа умеет восстанавливаться после любых испытаний. Даже если зима пришла рано и снег сковывает города, весной всё оживает: появляются первые проталины, раскрываются почки на деревьях, и птицы возвращаются с тёплых стран. Человеческая душа ведёт себя похожим образом — после трудного периода наступает время покоя и новых начинаний.",
+  "Семья — это не только родители и дети. Это передача навыков, историй, взглядов и чувств из поколения в поколение. Каждый вечер люди собираются за столом и вспоминают прошедший день, делятся новостями и поддерживают друг друга. Именно в таких простых моментах рождается надёжность, которая помогает пережить любые трудности.",
+  "Музыка — это язык, понятный всем, независимо от языка. Вечеринку заряжает ритмичная музыка, спокойная мелодия помогает сосредоточиться, а глубокая пьеса проникает в душу сильнее слов. Каждая нота — это маленькое событие, которое спасает нас от скуки и придаёт смысл обыденности."
+];
+const LONG_PARAGRAPHS_EN = [
+  "The morning wind brings fresh air and the cool smell of salt water. Far away, masts of ships are visible, and the clocks on the promenade tick rhythmically, like the heart of the city. Locals hurry home, but do not hurry too much — the day is already nearing dusk, and the sun sinks below the horizon, leaving a warm trail of light.",
+  "Learning to type is not a one-time job, but a long journey. Every day a child or an adult takes fresh words, memorizes the key layout, and gains confidence in their movements. After a few weeks, a simple phrase can be typed without errors, without looking at the keyboard. Gradually the rhythm becomes more important than the speed: hand movements become automatic and the eyes leave the screen.",
+  "City life is full of noise and movement. At the intersection a green signal lights up, cars pass by, and people hurry on their errands. Sometimes it seems that the rhythm of the city is unrelenting, but in the quiet of home it is easy to feel the peace of the soul — and how precious are the simple moments of quiet reading.",
+  "Nature knows how to recover after any trial. Even if winter comes early and snow freezes the streets, spring awakens everything: the first patches of thaw appear, buds open on trees, and birds return from warm lands. The human soul behaves similarly — after a difficult period comes a time of peace and new beginnings.",
+  "Family is not only parents and children. It is the passing on of skills, stories, views and feelings from one generation to the next. Every evening people gather at the table and recall the day that has passed, share news and support each other. It is in such simple moments that the reliability is born.",
+  "Music is a language understood by everyone, regardless of language. Party music gives a charge, a calm melody helps to focus, and a deep piece penetrates the soul more strongly than words. Every note is a small event that saves us from boredom."
+];
+
+function filterWordsForDifficulty(pool, diff){
+  let out;
+  if(diff==="easy") out=pool.filter(w=>w.length<=4);
+  else if(diff==="hard") out=pool;
+  else out=pool.filter(w=>w.length<=8);
+  if(out.length<20) out=pool.filter(w=>w.length<=6);
+  if(out.length<20) out=pool;
+  return out;
+}
+
 /* ---------- словари ---------- */
-const WORDS_RU = ("и в не на я что то он с к а но они мы у же как ты по за так его она весь мой этот из вы бы от их все отдала оттого оттуда отнесём когда перед после между только еще уже можно нужно лучше хуже быстро медленно тихо громко красивый умный сильный светлый тёмный").split(" ").filter(Boolean);
-const WORDS_EN = ("the be of and a to in he have it that for they I with as not on she at by this we you do but from or which one would all will there say who make when can more if no man out other so what time up go about than into could state only new year some take come these know see use get like then first any work now may such give over think most even find day also after way many must look before great back through long where much should well people down own just because good each those feel seem how high too place little world very still nation hand old life tell write become here show house both between need mean call develop under last right move thing general school never same another begin while number part turn real leave might want point form off child few small since against ask late home interest large person end open public follow during present without again hold govern around possible head consider word program problem however lead system set order eye plan run keep face fact group play stand increase early course change help line city put close case force meet once water upon war build hear example light hear music heat mother every captain camp colour catch clear").split(" ").filter(Boolean);
+const WORDS_RU = ("и в не на я что то он с к а но они мы у же как ты по за так его она весь мой этот из вы бы от их все отдала оттого оттуда отнесём когда перед после между только еще уже можно нужно лучше хуже быстро медленно тихо громко красивый умный сильный светлый тёмный дождь гром тишь шум гул черта цвет тень свет ночь утро зной стужа лед снег весна лето осень зима родина город деревня берег волна песня танец смех плач улыбка грусть радость мука отдых сон лампа окно крыша стена двор сад поле степь лес дорога мост река трава ветка дерево лист корень камень песок глина уголь огонь пламя дым пар луч облако туман ливень гроза ветер ураган снегопад метель улица дом холм озеро комета звёзды ласточка чемпион").split(" ").filter(Boolean);
+const WORDS_EN = ("the be of and a to in he have it that for they I with as not on she at by this we you do but from or which one would all will there say who make when can more if no man out other so what time up go about than into could state only new year some take come these know see use get like then first any work now may such give over think most even find day also after way many must look before great back through long where much should well people down own just because good each those feel seem how high too place little world very still nation hand old life tell write become here show house both between need mean call develop under last right move thing general school never same another begin while number part turn real leave might want point form off child few small since against ask late home interest large person end open public follow during present without again hold govern around possible head consider word program problem however lead system set order eye plan run keep face fact group play stand increase early course change help line city put close case force meet once water upon war build hear example light music heat mother every captain camp colour catch clear river mountain forest garden field road bridge song wind rain cloud sun moon star sky wave tree leaf root stone fog snow ice fire smoke morning evening night dawn winter spring summer autumn flower bird fish soil earth joy pain hope fear love friend family door window wall roof floor room street town village beach lake pond hill valley path book pen paper class brother sister father baby dog cat").split(" ").filter(Boolean);
 
 const PUNCT_RU = [",", ".", "!", "?", ";", ":", "\u2014", "(", ")"];
 const PUNCT_EN = [",", ".", "!", "?", ";", ":", "\u2014", "(", ")"];
@@ -714,7 +751,27 @@ const QUOTES_REAL = [
   {"lang":"en","text":"There is no such thing as a moral or an immoral book. Books are well written, or badly written.","src":"O. Wilde, \"The Picture of Dorian Gray\""},
   {"lang":"en","text":"Imagination is more important than knowledge.","src":"A. Einstein"},
   {"lang":"en","text":"What's in a name? — I remember that smell of roses.","src":"W. Shakespeare, \"Romeo and Juliet\""},
-  {"lang":"en","text":"Ours is not to reason why, ours is but to do and die.","src":"A. Tennyson, \"The Charge of the Light Brigade\""}
+  {"lang":"en","text":"Ours is not to reason why, ours is but to do and die.","src":"A. Tennyson, \"The Charge of the Light Brigade\""},
+  {"lang":"ru","text":"Печали не избежать, но шаг вперёд делает её меньше.","src":""},
+  {"lang":"ru","text":"Клавиатура — это инструмент, а руки — это настроение, с которым мы печатаем.","src":""},
+  {"lang":"ru","text":"Тихий час в библиотеке учит слышать собственное сердце.","src":""},
+  {"lang":"ru","text":"Точность собирает мысли ровнее, чем скорость.","src":""},
+  {"lang":"ru","text":"Каждый вечер — маленькая граница, за которой уже светит новый день.","src":""},
+  {"lang":"ru","text":"Читая медленно, мы повторяем текст сердцем.","src":""},
+  {"lang":"ru","text":"Дом начинается с одной маленькой комнаты, в которой можно быть собой.","src":""},
+  {"lang":"ru","text":"Слова — это крошечные звёзды, которые собирают в себе целую историю.","src":""},
+  {"lang":"ru","text":"Правда бывает грубой, но делает путь честнее.","src":""},
+  {"lang":"ru","text":"Тихий шаг на ровной дорожке важнее быстрого бега трубой.","src":""},
+  {"lang":"en","text":"Typing slowly but clearly teaches the hand to listen to the eye.","src":""},
+  {"lang":"en","text":"The night train goes home with the sound of rain on the roof.","src":""},
+  {"lang":"en","text":"Every small letter holds the weight of a whole day of patience.","src":""},
+  {"lang":"en","text":"The quiet hour in the library teaches us to hear our own heartbeat.","src":""},
+  {"lang":"en","text":"A garden is a handmade place that grows by itself.","src":""},
+  {"lang":"en","text":"The stars keep their own calendar, patient and rhythmic.","src":""},
+  {"lang":"en","text":"A room becomes home the moment we have made it our own.","src":""},
+  {"lang":"en","text":"Slow reading repeats the text with the heart.","src":""},
+  {"lang":"en","text":"Truth can be rough, but it makes the path honest.","src":""},
+  {"lang":"en","text":"Winter frosts the window but melts into spring.","src":""}
 ];
 
 
@@ -722,7 +779,7 @@ const QUOTES_REAL = [
 
 /* ---------- состояние ---------- */
 const state = {
-  mode:"words", len:10, lang:"ru", punct:false, nums:false,
+  mode:"words", len:25, lang:"ru", difficulty:"med", punct:false, nums:false,
   running:false, finished:false,
   startTime:0, elapsed:0, timerId:null,
   words:[], expected:"" /* flat expected string */,
@@ -755,10 +812,11 @@ function pickWord(pool){ return pool[Math.floor(Math.random()*pool.length)]; }
 function buildExpected(){
   const lang = state.lang;
   const pool = lang==="ru"?WORDS_RU:WORDS_EN;
-  let n;
-  if(state.mode==="words") n = +state.len;
-  else if(state.mode==="quote") n = 0;
-  else n = 50; // time mode word count approx
+  const usePunct = state.punct, useNums = state.nums;
+  const diff = state.difficulty || "med";
+  const useFont = diff==="hard" ? 0.30 : (diff==="easy" ? 0.08 : 0.18);
+  const useNumProb = diff==="hard" ? 0.20 : (diff==="easy" ? 0.05 : 0.12);
+  const wordsPool = filterWordsForDifficulty(pool, diff);
 
   if(state.mode==="quote"){
     const list = QUOTES_REAL.filter(q=>q.lang===lang);
@@ -766,20 +824,28 @@ function buildExpected(){
     return { text:q.text, lang:q.lang, src:q.src };
   }
 
-  const usePunct = state.punct, useNums = state.nums;
+  if(state.mode==="paragraph"){
+    const paragraphs = lang==="ru"?LONG_PARAGRAPHS_RU:LONG_PARAGRAPHS_EN;
+    const text = paragraphs[Math.floor(Math.random()*paragraphs.length)];
+    return { text, lang };
+  }
+
+  const usePunct2 = usePunct, useNums2 = useNums;
+  let n;
+  if(state.mode==="words") n = +state.len;
+  else if(state.mode==="time") n = Math.max(40, Math.round(+state.len * 0.55));
+  else n = 50;
+
   const words=[];
-  const pl = pool.length;
   for(let i=0;i<n;i++){
-    let w = pool[Math.floor(Math.random()*pl)];
-    // glue punctuation sometimes
-    if(usePunct && w.length>2 && Math.random()<0.18){
+    let w = wordsPool[Math.floor(Math.random()*wordsPool.length)];
+    if(usePunct2 && w.length>2 && Math.random()<useFont){
       const p = (lang==="ru"?PUNCT_RU:PUNCT_EN)[Math.floor(Math.random()*(lang==="ru"?PUNCT_RU.length:PUNCT_EN.length))];
       w = w + p;
     }
-    if(useNums && Math.random()<0.12){
+    if(useNums2 && Math.random()<useNumProb){
       const cnt=1+Math.floor(Math.random()*2);
       let d=""; for(let k=0;k<cnt;k++) d+=NUMS[Math.floor(Math.random()*NUMS.length)];
-      // insert digit after first letter
       w = w.slice(0,1)+d+w.slice(1);
     }
     words.push(w);
@@ -807,11 +873,13 @@ function render(){
   state.builtLang = lang;
   state.quoteSrc = src || "";
 
-  // настройки кнопок времени
+  // настройки кнопок длины
   if(state.mode==="time"){
-    setLenOptions([15,30,60,120], [30]);
+    setLenOptions([15,30,60,120,180], state.len);
   } else if(state.mode==="words"){
-    setLenOptions([10,25,50,100], state.len);
+    setLenOptions([10,25,50,100,150,200], state.len);
+  } else if(state.mode==="paragraph"){
+    setLenOptions([50,100,150,200], state.len);
   } else {
     setLenOptions([], 0);
   }
@@ -856,11 +924,12 @@ function render(){
 }
 
 function describeConfig(){
-  const mode = state.mode==="time"? "по времени · "+state.len+"с": state.mode==="words"? state.len+" слов": "цитата";
-  const extras = [];
+  const diffLabel = state.difficulty==="easy" ? "лёгкая" : state.difficulty==="hard" ? "сложная" : "средняя";
+  const mode = state.mode==="time"? "по времени · "+state.len+"с" : state.mode==="words"? state.len+" слов" : state.mode==="paragraph"? "абзац · "+state.len+" слов" : "цитата";
+  const extras = ["сложность: "+diffLabel];
   if(state.punct) extras.push("пунктуация");
   if(state.nums) extras.push("цифры");
-  return "Режим: "+mode+" · "+state.lang.toUpperCase()+(extras.length?", "+extras.join(", "):"");
+  return "Режим: "+mode+" · "+state.lang.toUpperCase()+(extras.length?" · "+extras.join(", "):"");
 }
 
 function setLenOptions(vals, active){
@@ -1048,7 +1117,7 @@ function renderHistory(){
     const div=document.createElement("div"); div.className="prev";
     div.innerHTML =
       '<span class="when">'+when+'</span>'+
-      '<span class="mode">'+ (h.mode==="time"?h.len+"с": h.mode==="words"?h.len+" слов":"цитата")+ '</span>'+
+      '<span class="mode">'+ (h.mode==="time"?h.len+"с": h.mode==="words"?h.len+" слов": h.mode==="paragraph"?h.len+" слов · абзац":"цитата")+ '</span>'+
       '<span class="val">'+h.wpm+' wpm</span>'+
       '<span class="acc">'+h.acc+'%</span>'+
       '<span class="bar"><i style="width:'+Math.min(100,h.wpm)+'%"></i></span>';
@@ -1482,6 +1551,9 @@ function bindOpts(){
   document.querySelectorAll(".opt[data-opt='lang']").forEach(b=>{
     b.addEventListener("click", ()=>{ choose("lang", b.dataset.val); refreshOpts(); });
   });
+  document.querySelectorAll(".opt[data-opt='difficulty']").forEach(b=>{
+    b.addEventListener("click", ()=>{ choose("difficulty", b.dataset.val); refreshOpts(); });
+  });
   document.querySelectorAll(".opt[data-opt='punct']").forEach(b=>{
     b.addEventListener("click", ()=>{ toggle("punct"); refreshOpts(); });
   });
@@ -1491,7 +1563,14 @@ function bindOpts(){
 }
 function choose(key,val){
   if(key==="mode"){
-    state.mode = (val==="time"||val==="words"||val==="quote")?val:state.mode;
+    if(val==="time"||val==="words"||val==="quote"||val==="paragraph"){
+      state.mode = val;
+      if(state.mode==="time" && ![15,30,60,120,180].includes(+state.len)) state.len = 30;
+      if(state.mode==="words" && ![10,25,50,100,150,200].includes(+state.len)) state.len = 25;
+      if(state.mode==="paragraph" && ![50,100,150,200].includes(+state.len)) state.len = 100;
+    }
+  } else if(key==="difficulty"){
+    state.difficulty = (val==="easy"||val==="med"||val==="hard")?val:state.difficulty;
   } else if(key==="lang"){
     state.lang = val==="ru"||val==="en"?val:state.lang;
   }
@@ -1509,6 +1588,7 @@ function chooseLen(v){
 function refreshOpts(){
   document.querySelectorAll(".opt[data-opt='mode']").forEach(b=>b.classList.toggle("on", b.dataset.val===state.mode));
   document.querySelectorAll(".opt[data-opt='lang']").forEach(b=>b.classList.toggle("on", b.dataset.val===state.lang));
+  document.querySelectorAll(".opt[data-opt='difficulty']").forEach(b=>b.classList.toggle("on", b.dataset.val===(state.difficulty||"med")));
   document.querySelectorAll(".opt[data-opt='punct']").forEach(b=>b.classList.toggle("on", state.punct));
   document.querySelectorAll(".opt[data-opt='nums']").forEach(b=>b.classList.toggle("on", state.nums));
   // len kнопки уже перерисованы в render()
