@@ -279,6 +279,7 @@
   .kb-key.wide{font-size:18px}
   .kb-key.f{font-size:17px;font-weight:700}
   .kb-key.nav{font-size:17px}
+  .kb-key.fn{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
   .kb-arrows{display:flex;flex-direction:column;gap:6px;justify-content:flex-end;align-items:center}
   .kb-arrows .arow{display:flex;gap:6px}
   .kb-arrows .kb-key{min-width:46px;height:46px;font-size:19px}
@@ -294,6 +295,7 @@
     .kb-key.wide{font-size:15px}
     .kb-key.f{font-size:15px}
     .kb-key.nav{font-size:15px}
+    .kb-key.fn{font-size:9px}
     .kb-arrows{gap:5px}
     .kb-arrows .kb-key{min-width:42px;height:42px;font-size:17px}
     .kb-numpad{grid-template-columns:repeat(4,46px);grid-template-rows:repeat(5,48px);gap:5px}
@@ -307,6 +309,7 @@
     .kb-key.wide{font-size:11px}
     .kb-key.f{font-size:11px}
     .kb-key.nav{font-size:11px}
+    .kb-key.fn{font-size:7px}
     .kb-arrows{flex-direction:row;justify-content:center;align-items:center;gap:5px}
     .kb-arrows .arow{flex-direction:row}
     .kb-arrows .kb-key{min-width:36px;height:36px;font-size:14px}
@@ -1195,7 +1198,8 @@ function buildKeyboard(){
     const f = (/^f([1-9]|1[0-2])$/.test(k) || k==='esc');
     const nav = k.indexOf('numpad')===0 || k.indexOf('arrow')===0;
     const wide = (w!=null && w>=1.5) || k==='space';
-    const cls = 'kb-key' + (f?' f':'') + (nav?' nav':'') + (wide?' wide':'') + (extra?' '+extra:'');
+    const fn = f || nav || /^(tab|caps|shift|enter|backspace|ctrl|alt|win|space)$/.test(k);
+    const cls = 'kb-key' + (fn?' fn':'') + (extra?' '+extra:'');
     const style = '--zc:' + z.color + ';flex:' + (w==null?1:w);
     return '<span class="' + cls + '" data-key="'+k+'" role="button" aria-label="'+label+'" title="'+z.name+'" style="'+style+'">'+label+'</span>';
   };
