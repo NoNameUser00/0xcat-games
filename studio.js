@@ -36,8 +36,7 @@ window.HELPER_CONFIG = {
       tags: 'головоломка · merge · 3 мира',
       desc: 'Пушистая головоломка: сливай одинаковых зверей, открывай 30 пород в каждом мире, играй в соло или по QR.',
       mirrors: [
-        { name: 'Зеркало 1 · Playgama', url: 'https://playgama.ai/play/acyj5f2aem2hjy' },
-        { name: 'Зеркало 2 · GameMonetize', url: 'https://uncached.gamemonetize.co/21rd6fcu8dqdryfjda93xwdimkl1o3pw/' }
+        { name: 'Зеркало 1 · GameMonetize', url: 'https://uncached.gamemonetize.co/21rd6fcu8dqdryfjda93xwdimkl1o3pw/' }
       ],
       donate: 'https://pay.cloudtips.ru/p/d70cea02',
       status: 'live'
@@ -49,8 +48,7 @@ window.HELPER_CONFIG = {
       tags: 'раннер · неон',
       desc: 'Неоновый раннер: прыгай, приседай, лови байты и лапки.',
       mirrors: [
-        { name: 'Зеркало 1 · Playgama', url: 'https://playgama.ai/play/2iib6kbokftyj3' },
-        { name: 'Зеркало 2 · GameMonetize', url: 'https://uncached.gamemonetize.co/wal1aft3tazakgjw02srqqwtcelq1qr5/' }
+        { name: 'Зеркало 1 · GameMonetize', url: 'https://uncached.gamemonetize.co/wal1aft3tazakgjw02srqqwtcelq1qr5/' }
       ],
       donate: 'https://pay.cloudtips.ru/p/d70cea02',
       status: 'live'
@@ -62,8 +60,7 @@ window.HELPER_CONFIG = {
       tags: 'аркада · неон',
       desc: 'Кибер-флаппи: пролети сквозь неоновые стойки.',
       mirrors: [
-        { name: 'Зеркало 1 · Playgama', url: 'https://playgama.ai/play/hc6tircwnyfyhr' },
-        { name: 'Зеркало 2 · GameMonetize', url: 'https://uncached.gamemonetize.co/yqzuoqmodt2hpqnxauh13fso1ajtzhq5/' }
+        { name: 'Зеркало 1 · GameMonetize', url: 'https://uncached.gamemonetize.co/yqzuoqmodt2hpqnxauh13fso1ajtzhq5/' }
       ],
       donate: 'https://pay.cloudtips.ru/p/d70cea02',
       status: 'live'
@@ -75,8 +72,7 @@ window.HELPER_CONFIG = {
       tags: 'платформер · ритм',
       desc: 'Геометрический демон: 30 уровней, гравитация, ринги.',
       mirrors: [
-        { name: 'Зеркало 1 · Playgama', url: 'https://playgama.ai/play/pxk5cd75sqao76' },
-        { name: 'Зеркало 2 · GameMonetize', url: 'https://uncached.gamemonetize.co/g24cgtx2ge9psqov8cayz2jb7oirc0rn/' }
+        { name: 'Зеркало 1 · GameMonetize', url: 'https://uncached.gamemonetize.co/g24cgtx2ge9psqov8cayz2jb7oirc0rn/' }
       ],
       donate: 'https://pay.cloudtips.ru/p/d70cea02',
       status: 'live'
@@ -88,8 +84,7 @@ window.HELPER_CONFIG = {
       tags: 'коробки · коллекция',
       desc: 'Открывай коробки, собирай 177 предметов в 13 коллекциях и продавай дубли за монеты.',
       mirrors: [
-        { name: 'Зеркало 1 · GameMonetize', url: 'https://uncached.gamemonetize.co/72z1t1sul9yy0hhls3xc7ppmwka9twtf/' },
-        { name: 'Зеркало 2 · Playgama — скоро' }
+        { name: 'Зеркало 1 · GameMonetize', url: 'https://uncached.gamemonetize.co/72z1t1sul9yy0hhls3xc7ppmwka9twtf/' }
       ],
       donate: 'https://pay.cloudtips.ru/p/d70cea02',
       status: 'live'
